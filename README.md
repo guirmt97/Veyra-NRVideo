@@ -22,15 +22,11 @@
 
 ![Settings page before and after](docs/screenshots/settings-before-after.png)
 
-**Text at 3× zoom:** ClearType's colored edges compared with grayscale smoothing.
-
-![Text rendering before and after](docs/screenshots/text-before-after.png)
-
 **Home**
 
 ![Home page with the fixed title bar](docs/screenshots/home.png)
 
-<sub>Captured from a preview: this fork's interface files running in the Veyra 2.1.9 program with GPU interface drawing. The demo clip in the Studio shot is the project's own `assets/readme-demo.gif`, a recording of the original app.</sub>
+<sub>Captured from a preview: this fork's interface files running in the Veyra 2.1.9 program with GPU interface drawing. The picture in the Studio shot is a still frame from the project's own `assets/readme-demo.gif`.</sub>
 
 </details>
 
