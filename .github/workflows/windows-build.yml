@@ -11,6 +11,21 @@ name: Windows build (reproducible)
 
 on:
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Publish a fork release with this tag, e.g. v2.2.1-ui.1 (empty: build only)'
+        type: string
+        default: ''
+  # Called by upstream-sync.yml after merging a new upstream release.
+  workflow_call:
+    inputs:
+      release_tag:
+        type: string
+        default: ''
+      ref:
+        description: 'Commit to build (the merge the caller just pushed)'
+        type: string
+        default: ''
   push:
     # Branch pushes run only when the CI files change; version tags always run
     # (GitHub does not apply path filters to tag pushes).
@@ -44,6 +59,9 @@ jobs:
       contents: read
       id-token: write
       attestations: write
+    outputs:
+      sha: ${{ steps.version.outputs.sha }}
+      display_version: ${{ steps.version.outputs.display_version }}
     defaults:
       run:
         shell: pwsh -NoProfile -Command "$ErrorActionPreference = 'Stop'; $PSNativeCommandUseErrorActionPreference = $true; . '{0}'"
@@ -51,6 +69,28 @@ jobs:
       - uses: actions/checkout@1af3b93b6815bc44a9784bd300feb67ff0d1eeb3 # v6.0.0
         with:
           persist-credentials: false
+          ref: ${{ inputs.ref }}
+
+      - name: Version and update repository
+        id: version
+        env:
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          # The app reports VEYRA_DISPLAY_VERSION and checks this repository's releases
+          # for updates (UpdateChecker). A release tag vX.Y.Z-ui.N must match the
+          # project version, or CMake would silently fall back to plain X.Y.Z.
+          $project = ([regex]::Match((Get-Content CMakeLists.txt -Raw), 'project\(veyra VERSION ([0-9]+\.[0-9]+\.[0-9]+)')).Groups[1].Value
+          if (-not $project) { throw 'project(VERSION) not found in CMakeLists.txt' }
+          $display = $project
+          if ($env:RELEASE_TAG) {
+            if ($env:RELEASE_TAG -notmatch '^v([0-9]+\.[0-9]+\.[0-9]+)-ui\.([0-9]+)$') { throw "Release tag '$env:RELEASE_TAG' must look like v$project-ui.N" }
+            if ($Matches[1] -ne $project) { throw "Release tag $env:RELEASE_TAG does not match project version $project" }
+            $display = $env:RELEASE_TAG.Substring(1)
+          }
+          "display_version=$display" >> $env:GITHUB_OUTPUT
+          "sha=$(git rev-parse HEAD)" >> $env:GITHUB_OUTPUT
+          "VEYRA_DISPLAY=$display" >> $env:GITHUB_ENV
+          Write-Host "Display version $display, update repository $env:GITHUB_REPOSITORY, commit $(git rev-parse HEAD)"
 
       - name: Stage pinned SDK headers and import libraries
         run: |
@@ -146,6 +186,8 @@ jobs:
             -DVEYRA_FFMPEG_ROOT=C:/v/installed/x64-windows `
             -DVEYRA_LIBASS_ROOT=C:/v/installed/x64-windows-static `
             -DVEYRA_LIBDOVI_ROOT=C:/dovi `
+            "-DVEYRA_DISPLAY_VERSION=$env:VEYRA_DISPLAY" `
+            "-DVEYRA_UPDATE_REPOSITORY=$env:GITHUB_REPOSITORY" `
             "-DCMAKE_PREFIX_PATH=$env:QT_ROOT_DIR"
 
       - name: Build veyra_qml_ui, virtual camera and shaders
@@ -156,7 +198,8 @@ jobs:
 
       - name: Stage portable package
         run: |
-          $name = "Veyra-$($env:GITHUB_SHA.Substring(0, 10))-win64-ci-no-gpu-runtimes"
+          $sha = '${{ steps.version.outputs.sha }}'
+          $name = "Veyra-$env:VEYRA_DISPLAY-$($sha.Substring(0, 10))-win64-ci-no-gpu-runtimes"
           $stage = "C:\out\$name"
           New-Item -ItemType Directory -Force $stage, "$stage\qml", "$stage\licenses" | Out-Null
           Copy-Item C:\b\veyra_qml_ui.exe $stage
@@ -201,6 +244,11 @@ jobs:
           }
           Copy-Item "$env:VCToolsRedistDir\x64\Microsoft.VC143.CRT\*.dll" $stage
           foreach ($f in 'LICENSE', 'THIRD_PARTY_NOTICES.md', 'README.md', 'README_EN.md') { Copy-Item $f $stage }
+          # Fork updater: "Update Veyra.cmd" installs this repository's latest release
+          # over the package, keeping runtime_local (settings), runtime and media.
+          Copy-Item scripts/fork/Update-Veyra.ps1, 'scripts/fork/Update Veyra.cmd' $stage
+          Set-Content -Encoding ascii -NoNewline "$stage\VERSION.txt" $env:VEYRA_DISPLAY
+          Set-Content -Encoding ascii -NoNewline "$stage\update-repository.txt" $env:GITHUB_REPOSITORY
           @'
           Veyra Windows CI build for development testing.
           The official release packages are on the project's GitHub Releases page.
@@ -264,3 +312,37 @@ jobs:
           subject-path: |
             C:\out\*.zip
             ${{ env.STAGE }}\veyra_qml_ui.exe
+
+  # Fork releases: publishes the package built above when a release tag was given
+  # (manual dispatch, or upstream-sync.yml after merging a new upstream release).
+  # The app's update check and "Update Veyra.cmd" read the latest release here.
+  release:
+    needs: build
+    if: inputs.release_tag != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.release_tag }}
+          SHA: ${{ needs.build.outputs.sha }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          gh run download "$RUN_ID" -R "$REPO" -n veyra-windows-ci-no-gpu-runtimes -D out
+          base="${TAG#v}"; base="${base%%-ui.*}"
+          cat > notes.md <<EOF
+          Veyra $base with this fork's improved interface (fork revision ${TAG##*-ui.}).
+
+          - Upstream changes in this version: https://github.com/Likely7/Veyra-NRVideo/releases/tag/v$base
+          - Interface changes: see the README of this fork.
+
+          **Install:** extract the ZIP and run \`veyra_qml_ui.exe\`. Like every CI build, this package has no proprietary GPU runtimes (DLSS, XeSS, RTX Video): copy the \`runtime\` folder from an official Veyra package into it.
+          **Update an existing install:** run \`Update Veyra.cmd\` in its folder; settings (\`runtime_local\`), \`runtime\` and \`media\` are kept.
+          **Verify:** \`gh attestation verify <zip> -R $REPO\`
+          EOF
+          gh release create "$TAG" out/*.zip out/SHA256SUMS.txt -R "$REPO" --target "$SHA" \
+            --title "Veyra $TAG (improved interface)" --notes-file notes.md --latest

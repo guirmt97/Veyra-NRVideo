@@ -9,10 +9,13 @@
 #include <memory>
 
 using veyra::ui::UpdateChecker;
+#ifndef VEYRA_UPDATE_REPOSITORY
+#define VEYRA_UPDATE_REPOSITORY "Likely7/Veyra-NRVideo"
+#endif
 namespace {
 QByteArray release(QString tag = QStringLiteral("v2.0.8"), bool prerelease = false, bool draft = false,
                    QString url = {}) {
-    if (url.isEmpty()) url = QStringLiteral("https://github.com/Likely7/Veyra-NRVideo/releases/tag/") + tag;
+    if (url.isEmpty()) url = QStringLiteral("https://github.com/") + QStringLiteral(VEYRA_UPDATE_REPOSITORY) + QStringLiteral("/releases/tag/") + tag;
     return QJsonDocument(QJsonObject{{"tag_name", tag}, {"draft", draft}, {"prerelease", prerelease},
                                     {"html_url", url}}).toJson();
 }
@@ -58,6 +61,14 @@ private slots:
         QTest::newRow("numeric-9-below-10") << QStringLiteral("2.0.10") << release("v2.0.9") << 200 << QStringLiteral("current");
         QTest::newRow("major") << QStringLiteral("2.99.99") << release("v3.0.0") << 200 << QStringLiteral("available");
         QTest::newRow("four-component-local") << QStringLiteral("2.0.7.0") << release() << 200 << QStringLiteral("available");
+        // Fork rebuilds: vX.Y.Z-ui.N is X.Y.Z plus revision N; plain upstream tags are revision 0.
+        QTest::newRow("fork-first-rebuild") << QStringLiteral("2.2.1") << release("v2.2.1-ui.1") << 200 << QStringLiteral("available");
+        QTest::newRow("fork-newer-rebuild") << QStringLiteral("2.2.1-ui.1") << release("v2.2.1-ui.2") << 200 << QStringLiteral("available");
+        QTest::newRow("fork-same-rebuild") << QStringLiteral("2.2.1-ui.2") << release("v2.2.1-ui.2") << 200 << QStringLiteral("current");
+        QTest::newRow("fork-older-rebuild") << QStringLiteral("2.2.1-ui.3") << release("v2.2.1-ui.2") << 200 << QStringLiteral("current");
+        QTest::newRow("upstream-after-fork") << QStringLiteral("2.2.1-ui.9") << release("v2.2.2") << 200 << QStringLiteral("available");
+        QTest::newRow("fork-rebuild-vs-next-upstream") << QStringLiteral("2.2.2") << release("v2.2.1-ui.9") << 200 << QStringLiteral("current");
+        QTest::newRow("fork-bad-revision") << QStringLiteral("2.2.1") << release("v2.2.1-ui.x") << 200 << QStringLiteral("invalid-release");
         QTest::newRow("draft") << QStringLiteral("2.0.7") << release("v2.0.8", false, true) << 200 << QStringLiteral("invalid-release");
         QTest::newRow("prerelease") << QStringLiteral("2.0.7") << release("v2.0.8", true) << 200 << QStringLiteral("invalid-release");
         QTest::newRow("beta-tag") << QStringLiteral("2.0.7") << release("v2.0.8-beta") << 200 << QStringLiteral("invalid-release");

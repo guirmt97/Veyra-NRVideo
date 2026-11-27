@@ -1,0 +1,111 @@
+name: Sync upstream releases
+
+# Daily: when Likely7/Veyra-NRVideo publishes a newer release than the one this
+# fork last merged (.fork/upstream-version), merge that release into improved-ui,
+# build it with windows-build.yml and publish it as a fork release vX.Y.Z-ui.N.
+# The app's update check and "Update Veyra.cmd" then offer it.
+#
+# Nothing is published when the merge needs a person: a merge conflict, or an
+# upstream change under .github/workflows (the workflow token may not push those;
+# add a SYNC_TOKEN secret with the workflow scope to allow it). An issue is opened
+# instead.
+
+on:
+  schedule:
+    - cron: '23 5 * * *'
+  workflow_dispatch:
+    inputs:
+      release_current:
+        description: 'Publish the current branch as the next fork revision even without a new upstream release'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: upstream-sync
+  cancel-in-progress: false
+
+env:
+  UPSTREAM: Likely7/Veyra-NRVideo
+  BRANCH: improved-ui
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      issues: write
+    outputs:
+      release_tag: ${{ steps.merge.outputs.release_tag }}
+      sha: ${{ steps.merge.outputs.sha }}
+    steps:
+      - uses: actions/checkout@1af3b93b6815bc44a9784bd300feb67ff0d1eeb3 # v6.0.0
+        with:
+          ref: improved-ui
+          fetch-depth: 0
+          token: ${{ secrets.SYNC_TOKEN || github.token }}
+
+      - name: Merge a new upstream release
+        id: merge
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_CURRENT: ${{ inputs.release_current }}
+          HAS_SYNC_TOKEN: ${{ secrets.SYNC_TOKEN != '' }}
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+
+          open_issue() {  # title, body; one open issue per title
+            if [ -z "$(gh issue list -R "$GITHUB_REPOSITORY" --state open --search "\"$1\" in:title" --json number --jq '.[].number')" ]; then
+              gh issue create -R "$GITHUB_REPOSITORY" --title "$1" --body "$2"
+            fi
+          }
+
+          merged=$(tr -d '[:space:]' < .fork/upstream-version)
+          latest=$(gh api "repos/$UPSTREAM/releases/latest" --jq .tag_name)
+          echo "Merged upstream: $merged. Latest upstream release: $latest."
+          if ! [[ "$latest" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then echo "::error::Unexpected upstream tag '$latest'"; exit 1; fi
+          highest=$(printf '%s\n%s\n' "${merged#v}" "${latest#v}" | sort -V | tail -1)
+
+          if [ "${latest#v}" = "${merged#v}" ] || [ "$highest" = "${merged#v}" ]; then
+            if [ "$RELEASE_CURRENT" != "true" ]; then echo "Up to date; nothing to publish."; exit 0; fi
+          else
+            git fetch --no-tags "https://github.com/$UPSTREAM.git" "refs/tags/$latest:refs/tags/upstream-$latest"
+            if ! git merge --no-edit -m "Merge upstream $latest" "upstream-$latest"; then
+              files=$(git diff --name-only --diff-filter=U | sed 's/^/- /')
+              git merge --abort
+              open_issue "Upstream $latest needs a manual merge" "$(printf 'The daily sync could not merge upstream %s into %s automatically.\n\nConflicting files:\n%s\n\nMerge it locally (keep this fork'"'"'s interface changes), set .fork/upstream-version to %s and push. Then run **Sync upstream releases** with *release_current* to build and publish it.' "$latest" "$BRANCH" "$files" "$latest")"
+              echo "::error::Merge conflict with upstream $latest"; exit 1
+            fi
+            if [ "$HAS_SYNC_TOKEN" != "true" ] && ! git diff --quiet HEAD~1 HEAD -- .github/workflows; then
+              open_issue "Upstream $latest changes workflow files" "$(printf 'Upstream %s merged cleanly, but it changes files under .github/workflows, which the workflow token is not allowed to push.\n\nMerge and push it from a local clone, or add a SYNC_TOKEN repository secret (a token with the repo and workflow scopes) and re-run this workflow.' "$latest")"
+              echo "::error::Upstream $latest changes .github/workflows"; exit 1
+            fi
+            echo "$latest" > .fork/upstream-version
+            git add .fork/upstream-version
+            git commit -m "Record upstream $latest as merged"
+          fi
+
+          base=$(sed -nE 's/^project\(veyra VERSION ([0-9]+\.[0-9]+\.[0-9]+).*/\1/p' CMakeLists.txt)
+          last=$(gh release list -R "$GITHUB_REPOSITORY" --limit 100 --json tagName --jq '.[].tagName' \
+                 | sed -nE "s/^v${base//./\\.}-ui\.([0-9]+)$/\1/p" | sort -n | tail -1)
+          tag="v$base-ui.$(( ${last:-0} + 1 ))"
+          git push origin "HEAD:$BRANCH"
+          echo "Publishing $tag from $(git rev-parse HEAD)"
+          echo "release_tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: sync
+    if: needs.sync.outputs.release_tag != ''
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    uses: ./.github/workflows/windows-build.yml
+    with:
+      release_tag: ${{ needs.sync.outputs.release_tag }}
+      ref: ${{ needs.sync.outputs.sha }}

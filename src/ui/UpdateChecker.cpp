@@ -11,11 +11,20 @@
 namespace veyra::ui {
 namespace {
 constexpr qsizetype maxBody = 128 * 1024;
+#ifndef VEYRA_UPDATE_REPOSITORY
+#define VEYRA_UPDATE_REPOSITORY "Likely7/Veyra-NRVideo"
+#endif
+// major.minor.patch plus a fork revision: "v2.2.1-ui.3" is 2.2.1.3, a plain upstream
+// "v2.2.2" is 2.2.2.0, so a fork rebuild of the same base version is newer than the
+// one before it, and the next upstream version is newer than every rebuild of this one.
 QVersionNumber versionNumber(const QString& text, bool local) {
-    static const QRegularExpression stable(QStringLiteral("^v?([0-9]+\\.[0-9]+\\.[0-9]+)$"));
-    static const QRegularExpression installed(QStringLiteral("^v?([0-9]+\\.[0-9]+\\.[0-9]+)(?:\\.0)?(?:-[A-Za-z0-9.-]+)?$"));
+    static const QRegularExpression stable(QStringLiteral("^v?([0-9]+\\.[0-9]+\\.[0-9]+)(?:-ui\\.([0-9]+))?$"));
+    static const QRegularExpression installed(QStringLiteral("^v?([0-9]+\\.[0-9]+\\.[0-9]+)(?:\\.0)?(?:-ui\\.([0-9]+))?(?:-[A-Za-z0-9.-]+)?$"));
     const auto match = (local ? installed : stable).match(text);
-    return match.hasMatch() ? QVersionNumber::fromString(match.captured(1)) : QVersionNumber{};
+    if (!match.hasMatch()) return {};
+    auto segments = QVersionNumber::fromString(match.captured(1)).segments();
+    segments.append(match.captured(2).isEmpty() ? 0 : match.captured(2).toInt());
+    return QVersionNumber(std::move(segments));
 }
 }
 UpdateChecker::UpdateChecker(QString currentVersion, QObject* parent, QUrl endpoint, int timeoutMs)
@@ -94,14 +103,14 @@ void UpdateChecker::finish() {
         const QUrl url(obj.value(QStringLiteral("html_url")).toString());
         const bool validUrl = url.scheme() == QStringLiteral("https") && url.host() == QStringLiteral("github.com")
             && url.userInfo().isEmpty() && url.port(-1) == -1 && !url.hasQuery() && !url.hasFragment()
-            && url.path() == QStringLiteral("/Likely7/Veyra-NRVideo/releases/tag/") + tag;
+            && url.path() == QStringLiteral("/") + QStringLiteral(VEYRA_UPDATE_REPOSITORY) + QStringLiteral("/releases/tag/") + tag;
         if (error.error != QJsonParseError::NoError || !document.isObject()
             || !obj.value(QStringLiteral("draft")).isBool() || obj.value(QStringLiteral("draft")).toBool()
             || !obj.value(QStringLiteral("prerelease")).isBool() || obj.value(QStringLiteral("prerelease")).toBool()
-            || local.segmentCount() != 3 || remote.segmentCount() != 3 || !validUrl) {
+            || local.segmentCount() != 4 || remote.segmentCount() != 4 || !validUrl) {
             failure_ = QStringLiteral("invalid-release");
         } else if (QVersionNumber::compare(remote, local) > 0) {
-            latestVersion_ = remote.toString(); releaseUrl_ = url;
+            latestVersion_ = tag.startsWith(u'v') ? tag.mid(1) : tag; releaseUrl_ = url;
             emit releaseChanged();
             emit updateAvailable(latestVersion_);
             result = QStringLiteral("available");

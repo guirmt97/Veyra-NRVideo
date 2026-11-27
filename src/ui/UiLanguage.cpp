@@ -9,6 +9,7 @@
 #include <QJsonObject>
 #include <QLocale>
 #include <QRegularExpression>
+#include <QSet>
 #include <QTranslator>
 
 #include <algorithm>
@@ -86,14 +87,28 @@ std::unique_ptr<CatalogTranslator> load(const QString& code) {
         return nullptr;
     }
     const auto doc = QJsonDocument::fromJson(file.readAll());
+    // Fork overlay (i18n/catalog-fork.json, optional): entries this fork adds or
+    // translates differently. Read first so it wins, for exact entries and patterns,
+    // while catalog.json stays identical to upstream and merges without conflicts.
+    QJsonArray entries;
+    QFile overlayFile(QStringLiteral(":/i18n/catalog-fork.json"));
+    if (overlayFile.open(QIODevice::ReadOnly))
+        for (const auto value : QJsonDocument::fromJson(overlayFile.readAll()).object().value(QStringLiteral("entries")).toArray())
+            entries.append(value);
+    const qsizetype overlayCount = entries.size();
+    for (const auto value : doc.object().value(QStringLiteral("entries")).toArray()) entries.append(value);
+    QSet<QString> fromOverlay;
     auto t = std::make_unique<CatalogTranslator>();
-    for (const auto value : doc.object().value(QStringLiteral("entries")).toArray()) {
-        const auto e = value.toObject();
+    for (qsizetype i = 0; i < entries.size(); ++i) {
+        const auto e = entries.at(i).toObject();
         const QString source = e.value(QStringLiteral("zh")).toString();
         const QString translated = e.value(code).toString();
         if (source.isEmpty() || translated.isEmpty()) continue;
         const QString context = e.value(QStringLiteral("ctx")).toString();
-        if (!context.isEmpty()) { t->exact.insert(source + QChar(0x4) + context, translated); continue; }
+        const QString key = context.isEmpty() ? source : source + QChar(0x4) + context;
+        if (i < overlayCount) fromOverlay.insert(key);
+        else if (fromOverlay.contains(key)) continue;
+        if (!context.isEmpty()) { t->exact.insert(key, translated); continue; }
         t->exact.insert(source, translated);
         const bool formatted = source.contains(QLatin1Char('{')) && source.contains(QLatin1Char('}'));
         // A message that ends in a colon is usually followed by a path or a reason.

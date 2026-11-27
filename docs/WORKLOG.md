@@ -33,6 +33,14 @@
 - 设置导航宽度 220 → 240（`navWidth`），英文「Components and licenses」不再截断。
 - 实测截图改用 `PrintWindow` 后台截取、不抢焦点：此前前台截取会切到用户正在使用的其他窗口。
 
+### 同日第五轮：跟随上游更新且保留界面修改
+
+- 用户要求继续收到原作者的更新，同时保留本 fork 的界面。为减少合并冲突：`i18n/catalog.json` 恢复为与上游逐字节相同，本 fork 新增/改动的 21 条译文（新增 9、改动 12）移到 `i18n/catalog-fork.json`。`UiLanguage.cpp` 先读覆盖表再读主表，主表中与覆盖表同键的条目跳过，精确匹配与模式匹配都以覆盖表为准；两处 `qt_add_resources` 加入该文件。
+- 更新检查仓库由 CMake 缓存变量 `VEYRA_UPDATE_REPOSITORY`（缺省 `Likely7/Veyra-NRVideo`）决定，`UpdateChecker.cpp` 的链接校验与 `PortableUpdateManifest.cpp` 的 API 地址改用它；托管便携更新的下载地址与签名不变。版本比较增加 fork 修订号：`vX.Y.Z-ui.N` 视为 X.Y.Z.N，上游 `vX.Y.Z` 为 X.Y.Z.0；提示显示标签本身。`UpdateCheckerTests.cpp` 用同一宏生成链接，新增 7 行 fork 版本用例（本机未构建测试）。
+- `windows-build.yml`：新增 `release_tag` / `ref` 输入（手动与 `workflow_call`）；构建时传入 `VEYRA_DISPLAY_VERSION`（校验与 project 版本一致）与 `VEYRA_UPDATE_REPOSITORY=${GITHUB_REPOSITORY}`；包内写 `VERSION.txt`、`update-repository.txt` 并附 `Update Veyra.cmd` / `Update-Veyra.ps1`；给定标签时 `release` 作业发布 GitHub Release（ZIP + SHA256SUMS，设为 latest）。
+- `upstream-sync.yml`（每日 05:23 UTC 及手动）：上游最新 release 比 `.fork/upstream-version` 新时合并到 `improved-ui`，再调用构建并发布 `v<版本>-ui.<N>`；合并冲突或上游改动 `.github/workflows`（GITHUB_TOKEN 不能推送，可加 `SYNC_TOKEN` 机密）时开 issue、不发布。手动运行可选 `release_current` 发布当前分支。
+- `Update-Veyra.ps1`（Windows PowerShell 5.1）：读取仓库与已装版本，比较最新 release，确认后下载、按 SHA256SUMS 校验，备份到 `.previous`，整体替换 `qml` 后覆盖其余程序文件，保留 `runtime_local`、`runtime`、`media`、`logs`。本机已用 5.1 解析通过并验证版本比较；完整下载安装流程待首个 release 发布后实测。
+
 ## 2026-11-23 2.2.1 正式发布
 
 - 应用和对应源码标签指向 `b9cc86aa`。正式包继续使用 `b111dec5` 已验收的产品构建。包与版本标签之间只有文档差异。核对从旧 GitHub main 新增的 2,216 个可达对象，未发现新增的运行库、模型、私有媒体或配置文件。

@@ -1,7 +1,7 @@
 > [!NOTE]
 > **Unofficial fork: improved visual interface**
 >
-> This is an unofficial, community-modified fork of [Likely7/Veyra-NRVideo](https://github.com/Likely7/Veyra-NRVideo), based on Veyra 2.2.1. It is not made, reviewed or endorsed by the Veyra author. The video, capture, enhancement and frame-generation code is unchanged; the changes are to the interface:
+> This is an unofficial, community-modified fork of [Likely7/Veyra-NRVideo](https://github.com/Likely7/Veyra-NRVideo), following its releases. It is not made, reviewed or endorsed by the Veyra author. The video, capture, enhancement and frame-generation code is unchanged; the changes are to the interface:
 >
 > - **Inter typeface** bundled for Latin and Cyrillic text, with tabular (fixed-width) digits for FPS, frame times and other readouts.
 > - **Grayscale text smoothing** by default, with no ClearType color fringes on OLED and other non-RGB-stripe screens (Settings → Appearance → Text smoothing).
@@ -9,7 +9,7 @@
 > - **Simpler page set:** Home · Studio · Export · Settings. The Minimal page is removed and Pro mode is renamed Studio.
 > - Higher-contrast hint text, consistent status colors, startup music off by default, and English translation fixes.
 >
-> Builds come from this fork's [Windows build workflow](../../actions/workflows/windows-build.yml). Like the upstream CI build, they leave out proprietary GPU runtimes (DLSS, XeSS and others). For the official app, use the upstream releases below. Licensed under the GPL-3.0, like the original; see [LICENSE](LICENSE) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). The full change log is in [docs/WORKLOG.md](docs/WORKLOG.md) (2026-11-27).
+> **Downloads and updates:** get the ZIP from this fork's [Releases](../../releases/latest). A [daily job](../../actions/workflows/upstream-sync.yml) merges each new upstream release into this branch, builds it and publishes it here as `vX.Y.Z-ui.N`, keeping these interface changes; if a merge needs a person it opens an issue instead. The app's update notice follows these releases, and `Update Veyra.cmd` in the app folder installs the newest one while keeping your settings (`runtime_local`), `runtime` and `media`. Builds come from the [Windows build workflow](../../actions/workflows/windows-build.yml) and, like the upstream CI build, leave out proprietary GPU runtimes (DLSS, XeSS, RTX Video): copy the `runtime` folder from an official Veyra package into the app folder. For the official app, use the upstream releases below. Licensed under the GPL-3.0, like the original; see [LICENSE](LICENSE) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). The full change log is in [docs/WORKLOG.md](docs/WORKLOG.md) (2026-11-27).
 
 <details open>
 <summary><strong>Fork screenshots</strong></summary>

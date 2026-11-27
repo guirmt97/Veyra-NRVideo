@@ -68,7 +68,12 @@ QUrl releaseApiUrl(DownloadRoute route) {
 #ifdef VEYRA_UPDATE_TEST_PORT
     return routedUrl(origin() + QStringLiteral("/repos/Likely7/Veyra-NRVideo/releases/latest"), route);
 #else
-    return routedUrl(QStringLiteral("https://api.github.com/repos/Likely7/Veyra-NRVideo/releases/latest"), route);
+#ifndef VEYRA_UPDATE_REPOSITORY
+#define VEYRA_UPDATE_REPOSITORY "Likely7/Veyra-NRVideo"
+#endif
+    // The repository comes from CMake (VEYRA_UPDATE_REPOSITORY) so a fork checks its own releases.
+    return routedUrl(QStringLiteral("https://api.github.com/repos/") + QStringLiteral(VEYRA_UPDATE_REPOSITORY)
+        + QStringLiteral("/releases/latest"), route);
 #endif
 }
 
