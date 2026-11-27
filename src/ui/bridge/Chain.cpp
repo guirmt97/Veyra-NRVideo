@@ -361,7 +361,9 @@ QString QmlPlayerBridge::captureSessionSummary() const {
     if (!name.isEmpty()) parts << name;
     else if (!session.devicePath.empty()) parts << QFileInfo(utf8Of(session.devicePath)).fileName();
     const QString formatLabel = impl_->prefString("captureFormatLabel");
-    if (!formatLabel.isEmpty()) parts << formatLabel.section(QStringLiteral(" · "), 0, 1);
+    // The stored label is in the source language (逐行 / 隔行 ...): translate it like
+    // every other engine string, or "Continue last" showed Chinese in English.
+    if (!formatLabel.isEmpty()) parts << veyra::ui::i18n::text(formatLabel.section(QStringLiteral(" · "), 0, 1));
     else if (!session.formatKey.empty()) parts << utf8Of(session.formatKey);
     if (formatLabel.isEmpty() && session.fps > 0.01) parts << QStringLiteral("%1 fps").arg(session.fps, 0, 'f', 2);
     if (!session.presetName.empty()) parts << tr("预设「%1」").arg(utf8Of(session.presetName));
