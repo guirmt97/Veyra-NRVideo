@@ -174,6 +174,17 @@ jobs:
           }
           Copy-Item C:\v\installed\x64-windows\bin\*.dll $stage
           Copy-Item C:\dovi\bin\*.dll $stage
+          # OpenSSL Crypto (update-manifest signatures): CMake links whatever OpenSSL it
+          # finds, on this runner the preinstalled shared build, so ship that DLL and its
+          # licence. Without it the program failed to start (STATUS_DLL_NOT_FOUND).
+          $cryptoLib = (Get-Content C:\b\CMakeCache.txt | Where-Object { $_ -match '^OPENSSL_CRYPTO_LIBRARY' } | Select-Object -First 1) -replace '^[^=]*=', ''
+          $cryptoLib = ($cryptoLib -split ';' | Where-Object { $_ -match 'libcrypto' } | Select-Object -First 1)
+          if (-not $cryptoLib) { throw 'OPENSSL_CRYPTO_LIBRARY not found in CMakeCache.txt' }
+          $sslRoot = $cryptoLib.Substring(0, $cryptoLib.ToLowerInvariant().IndexOf('/lib/'))
+          $cryptoDll = Get-ChildItem $sslRoot -Recurse -Filter 'libcrypto-3-x64.dll' -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $cryptoDll) { throw "libcrypto-3-x64.dll not found under $sslRoot" }
+          Copy-Item $cryptoDll.FullName $stage
+          Write-Host "OpenSSL: $($cryptoDll.FullName) (linked $cryptoLib)"
           & "$env:QT_ROOT_DIR\bin\windeployqt.exe" --release --qmldir qml --no-translations `
             --skip-plugin-types qmltooling,generic "$stage\veyra_qml_ui.exe"
           if ($LASTEXITCODE -ne 0) { throw "windeployqt failed with exit code $LASTEXITCODE" }
@@ -196,6 +207,23 @@ jobs:
           Copy-Item C:\v\installed\x64-windows\share\dav1d\copyright "$stage\licenses\DAV1D-COPYRIGHT.txt"
           Copy-Item C:\v\installed\x64-windows-static\share\libass\copyright "$stage\licenses\LIBASS-COPYRIGHT.txt"
           Copy-Item (Join-Path $env:DOVI_SOURCE 'LICENSE') "$stage\licenses\LIBDOVI-LICENSE.txt"
+          $sslLicence = Get-ChildItem $sslRoot -File | Where-Object { $_.Name -match '^(license|licence|copying)(\.txt)?$' } | Select-Object -First 1
+          if ($sslLicence) { Copy-Item $sslLicence.FullName "$stage\licenses\OPENSSL-LICENSE.txt" }
+          else { Write-Warning "No OpenSSL licence file under $sslRoot; THIRD_PARTY_NOTICES.md covers OpenSSL (Apache-2.0)" }
+          # Every DLL the program and its libraries import must be in the package or be
+          # part of Windows; a package that cannot start must not be published.
+          $missing = @()
+          foreach ($bin in @(Get-ChildItem $stage -File -Include *.exe, *.dll -Recurse | Where-Object { $_.DirectoryName -eq $stage -or $_.DirectoryName -eq "$stage\virtualcam" })) {
+            $imports = dumpbin /nologo /dependents $bin.FullName | ForEach-Object { if ($_ -match '^\s{4}(\S+\.dll)\s*$') { $Matches[1] } }
+            foreach ($dll in $imports) {
+              if ($dll -match '^(api|ext)-ms-') { continue }
+              $found = (Test-Path (Join-Path $bin.DirectoryName $dll)) -or (Test-Path (Join-Path $stage $dll)) -or
+                       (Test-Path (Join-Path "$env:WINDIR\System32" $dll)) -or (Test-Path (Join-Path "$env:WINDIR\SysWOW64" $dll))
+              if (-not $found) { $missing += "$($bin.Name) -> $dll" }
+            }
+          }
+          if ($missing) { throw "Package is missing DLLs:`n$($missing -join "`n")" }
+          Write-Host 'Package DLL check: every import is present.'
           [ordered]@{
             commit = $env:GITHUB_SHA; runId = $env:GITHUB_RUN_ID; runner = "$env:ImageOS $env:ImageVersion"
             msvc = $env:VCToolsVersion; windowsSdk = $env:WindowsSDKVersion; qt = $env:QT_VERSION
