@@ -572,7 +572,7 @@ VPage {
                 VButton { icon: true; ghost: true; iconName: (veyra.running && !veyra.paused) ? "pause" : "play"; onClicked: veyra.togglePlayPause() }
                 Text {
                     text: veyra.positionText
-                    color: Theme.t2; font.family: Theme.fontMono; font.pixelSize: Theme.fsSmall
+                    color: Theme.t2; font.family: Theme.fontNum; font.features: Theme.numFeatures; font.pixelSize: Theme.fsSmall
                 }
 
                 VButton { objectName: "export-mark-in"; text: qsTr("入点 I"); enabled: trimCard.editable; onClicked: trimCard.markIn() }
@@ -595,7 +595,7 @@ VPage {
                 Layout.fillWidth: true
                 visible: !root.compact
                 text: qsTr("导出 ") + veyra.formatTime(trimCard.inAt) + " — " + veyra.formatTime(trimCard.outAt)
-                color: Theme.t2; font.family: Theme.fontMono; font.pixelSize: 11
+                color: Theme.t2; font.family: Theme.fontNum; font.features: Theme.numFeatures; font.pixelSize: 11
                 elide: Text.ElideRight
             }
         }

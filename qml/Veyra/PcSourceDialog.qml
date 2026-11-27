@@ -169,7 +169,7 @@ DialogLayer {
                 Layout.alignment: Qt.AlignHCenter
                 text: mlDialog.st.pin || ""
                 color: Theme.t1
-                font.family: Theme.fontMono
+                font.family: Theme.fontNum; font.features: Theme.numFeatures
                 font.pixelSize: 34
                 font.letterSpacing: 10
             }

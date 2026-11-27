@@ -287,6 +287,11 @@ bool QmlPlayerBridge::setPreference(const QString& key, const QVariant& value) {
         const QString v = value.toString();
         if (v != QLatin1String("software") && v != QLatin1String("gpu")) return false;
         stored = v;
+    } else if (key == QLatin1String("textSmoothing")) {
+        // 设置 → 外观 → 文字平滑: grayscale (default) or ClearType; read by main.cpp before Qt starts.
+        const QString v = value.toString();
+        if (v != QLatin1String("gray") && v != QLatin1String("cleartype")) return false;
+        stored = v;
     } else if (key == QLatin1String("gpuPriority")) {
         const QString v=value.toString();
         if(v!=QLatin1String("normal")&&v!=QLatin1String("high")&&v!=QLatin1String("realtime"))return false;

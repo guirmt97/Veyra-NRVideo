@@ -44,7 +44,10 @@ QtObject {
     // --- text -------------------------------------------------------------
     readonly property color t1: dusk ? "#F7F4FC" : "#F3F3F5"
     readonly property color t2: dusk ? Qt.rgba(0.969, 0.957, 0.988, 0.64) : Qt.rgba(0.953, 0.953, 0.961, 0.62)
-    readonly property color t3: dusk ? Qt.rgba(0.969, 0.957, 0.988, 0.40) : Qt.rgba(0.953, 0.953, 0.961, 0.38)
+    // Dusk t3 is 0.50 (was 0.40): hints, eyebrows and captions are 10-11px, and 0.40
+    // over the dusk cards measured about 3.7:1; 0.50 gives about 4.8:1 and still sits
+    // clearly below t2. Classic keeps the prototype's 0.38.
+    readonly property color t3: dusk ? Qt.rgba(0.969, 0.957, 0.988, 0.50) : Qt.rgba(0.953, 0.953, 0.961, 0.38)
 
     // --- accent and state -------------------------------------------------
     // 设置 → 强调色: orange (default; the sunset accent in the dusk palette) or
@@ -71,8 +74,13 @@ QtObject {
     readonly property string logoImage: dusk ? "logo-dusk.png" : "logo.png"
     readonly property color ok: dusk ? "#5ED4B2" : "#3DDC84"
     readonly property color okGlow: dusk ? Qt.rgba(0.369, 0.831, 0.698, 0.16) : Qt.rgba(0.239, 0.863, 0.518, 0.16)
+    // Tag and toast fills: the same hue as ok / warn, so dusk's teal "ok" text no
+    // longer sits on classic green.
+    readonly property color okSoft: dusk ? Qt.rgba(0.369, 0.831, 0.698, 0.12) : Qt.rgba(0.239, 0.863, 0.518, 0.12)
+    readonly property color okEdge: dusk ? Qt.rgba(0.369, 0.831, 0.698, 0.35) : Qt.rgba(0.239, 0.863, 0.518, 0.35)
     readonly property color warn: "#F5C84B"
     readonly property color warnGlow: Qt.rgba(0.961, 0.784, 0.294, 0.16)
+    readonly property color warnSoft: Qt.rgba(0.961, 0.784, 0.294, 0.13)
     readonly property color err: "#FF5D5D"
     readonly property color errGlow: Qt.rgba(1, 0.365, 0.365, 0.16)
     readonly property color exp: "#B79BFF"
@@ -133,23 +141,40 @@ QtObject {
     readonly property var easeOut: [0.2, 0.8, 0.2, 1.0, 1.0, 1.0]
 
     // --- type (--f-ui / --f-mono and the .h1/.h2/.h3 scale) ---------------
-    // --f-ui is "Geist", "Noto Sans SC", ...: Geist is not on this machine (D4), so
-    // the design's own second choice, which is also what Edge rendered the reference
-    // with. Noto Sans SC ships as a variable font; Qt 6.8.3 maps font.weight 600 to a
-    // thin instance of it (500 and 700 are fine), so every DemiBold also sets the wght
-    // axis directly (G1.3, tmp/.../min/Font.qml).
-    // Per interface language (Qt.uiLanguage, set by the bridge): Japanese kana and kanji
-    // and Traditional characters read best in their own Windows UI fonts.
-    // Korean uses Windows' Hangul UI font instead of Simplified Chinese glyph fallback.
+    // Inter 4.1 (SIL OFL 1.1, fonts/Inter-LICENSE.txt) ships with the app as three
+    // static weights, so Latin and Cyrillic text no longer depends on what is
+    // installed: Noto Sans SC was never bundled, and on most PCs Western text fell
+    // back to whatever Windows picked. Static faces carry no wght axis, so the
+    // variableAxes below only matter for the CJK fonts.
+    // Regular is deliberately not loaded: normal-weight text resolves to Medium. With
+    // grayscale smoothing (main.cpp, textSmoothing) Regular's thin 11-12.5px strokes
+    // looked faint on a 125%-scaled OLED; Medium keeps them solid (A/B 2026-11-27).
+    readonly property FontLoader interMedium: FontLoader { source: "fonts/Inter-Medium.ttf" }
+    readonly property FontLoader interSemiBold: FontLoader { source: "fonts/Inter-SemiBold.ttf" }
+    readonly property FontLoader interBold: FontLoader { source: "fonts/Inter-Bold.ttf" }
+    readonly property string fontInter: interMedium.status === FontLoader.Ready ? interMedium.name : "Segoe UI"
+    // Per interface language (Qt.uiLanguage, set by the bridge): Japanese kana and kanji,
+    // Korean Hangul and Chinese characters read best in their own UI fonts, which Inter
+    // does not cover. Simplified Chinese keeps the design's Noto Sans SC.
+    // Noto Sans SC ships as a variable font; Qt 6.8.3 maps font.weight 600 to a thin
+    // instance of it (500 and 700 are fine), so every DemiBold also sets the wght axis
+    // directly (G1.3, tmp/.../min/Font.qml).
     readonly property string fontUi: Qt.uiLanguage === "ja" ? "Yu Gothic UI"
                                    : Qt.uiLanguage === "ko" ? "Malgun Gothic"
-                                   : Qt.uiLanguage === "zh-TW" ? "Microsoft JhengHei UI" : "Noto Sans SC"
+                                   : Qt.uiLanguage === "zh-TW" ? "Microsoft JhengHei UI"
+                                   : Qt.uiLanguage === "zh-CN" ? "Noto Sans SC" : fontInter
     readonly property var axesDemiBold: ({ "wght": 600 })
     // 500: the design's .seek .peek time strip is `font: 500 11px/1 var(--f-mono)`.
     // Same reason as DemiBold - 600 lands on a thin instance, so the axis is set
     // explicitly rather than left to font.weight.
     readonly property var axesMedium: ({ "wght": 500 })
-    readonly property string fontMono: "Consolas"
+    // Readouts (FPS, frame times, timecodes, sizes) use Inter in every language, with
+    // tabular figures so changing values keep their width instead of jittering.
+    // Every font.family: Theme.fontNum sits next to font.features: Theme.numFeatures.
+    readonly property string fontNum: fontInter
+    readonly property var numFeatures: ({ "tnum": 1 })
+    // Text that must line up in columns (the diagnostics report) stays monospaced.
+    readonly property string fontCode: "Consolas"
     readonly property real fsEyebrow: 11
     readonly property real fsSmall: 11.5
     readonly property real fsBody: 12.5
@@ -166,5 +191,6 @@ QtObject {
     readonly property int sliderKnob: 13
     readonly property int tagHeight: 20
     readonly property int dialogWidth: 640
+    readonly property int titleBarHeight: 40   // TitleBar.qml (windowed pages)
     readonly property int popoverMinWidth: 220
 }

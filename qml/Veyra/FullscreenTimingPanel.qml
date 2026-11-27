@@ -44,7 +44,7 @@ Rectangle {
             Text {
                 text: veyra.submitFpsLabel + " " + (veyra.submitFpsKnown ? veyra.submitFps.toFixed(1) + " FPS" : "—")
                 color: Theme.t1
-                font.family: Theme.fontMono
+                font.family: Theme.fontNum; font.features: Theme.numFeatures
                 font.pixelSize: Theme.fsSmall
             }
             ProPerfOrbs {
@@ -57,7 +57,7 @@ Rectangle {
                 visible: panel.expanded
                 text: veyra.stageBudgetMs > 0 ? qsTr("源帧预算 %1 ms").arg(veyra.stageBudgetMs.toFixed(2)) : qsTr("源帧预算 —")
                 color: Theme.t2
-                font.family: Theme.fontMono
+                font.family: Theme.fontNum; font.features: Theme.numFeatures
                 font.pixelSize: Theme.fsSmall
             }
             VEyebrow { visible: panel.expanded; text: qsTr("GPU · 平均 / P95") }
@@ -97,7 +97,7 @@ Rectangle {
         Text {
             text: parent.value
             color: Theme.t1
-            font.family: Theme.fontMono
+            font.family: Theme.fontNum; font.features: Theme.numFeatures
             font.pixelSize: Theme.fsSmall
         }
     }

@@ -51,7 +51,7 @@ Item {
         visible: !editor.visible
         text: valueText.text
         color: valueText.color
-        font.family: Theme.fontMono
+        font.family: Theme.fontNum; font.features: Theme.numFeatures
         font.pixelSize: valueText.pixelSize
         horizontalAlignment: valueText.horizontalAlignment
         verticalAlignment: Text.AlignVCenter
@@ -85,7 +85,7 @@ Item {
             verticalAlignment: TextInput.AlignVCenter
             horizontalAlignment: TextInput.AlignRight
             color: Theme.t1
-            font.family: Theme.fontMono
+            font.family: Theme.fontNum; font.features: Theme.numFeatures
             font.pixelSize: Theme.fsSmall
             selectByMouse: true
             clip: true

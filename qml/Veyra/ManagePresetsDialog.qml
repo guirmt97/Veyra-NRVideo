@@ -8,7 +8,7 @@ DialogLayer {
     key: "manage"
     glyph: "settings"
     title: qsTr("管理预设")
-    sub: qsTr("导出页和极简模式都从这里的预设中选择")
+    sub: qsTr("导出页和专业模式都从这里的预设中选择")
     dialogWidth: 620
     property string mode: "list"
     property string feedback: ""

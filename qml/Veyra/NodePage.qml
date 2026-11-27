@@ -508,7 +508,7 @@ VPage {
                                 Text {
                                     text: modelData.v.length > 0 ? modelData.v : "—"
                                     color: modelData.hi && veyra.submitFpsKnown ? Theme.ok : Theme.t1
-                                    font.family: Theme.fontMono
+                                    font.family: Theme.fontNum; font.features: Theme.numFeatures
                                     font.pixelSize: modelData.hi ? 14 : 12
                                     font.weight: Font.DemiBold; font.variableAxes: Theme.axesDemiBold
                                 }
@@ -724,7 +724,7 @@ VPage {
                         Text {
                             Layout.fillWidth: true
                             text: veyra.sourceSummary.length > 0 ? veyra.sourceSummary : qsTr("未打开片源")
-                            color: Theme.t3; font.family: Theme.fontMono; font.pixelSize: 10; elide: Text.ElideRight
+                            color: Theme.t3; font.family: Theme.fontNum; font.features: Theme.numFeatures; font.pixelSize: 10; elide: Text.ElideRight
                         }
                         VSelect {
                             objectName: "node-flow-choice"
@@ -792,7 +792,7 @@ VPage {
                         Text {
                             Layout.fillWidth: true
                             text: veyra.outputSummary.length > 0 ? veyra.outputSummary : qsTr("未输出")
-                            color: Theme.t3; font.family: Theme.fontMono; font.pixelSize: 10; elide: Text.ElideRight
+                            color: Theme.t3; font.family: Theme.fontNum; font.features: Theme.numFeatures; font.pixelSize: 10; elide: Text.ElideRight
                         }
                         RowLayout {
                             Layout.fillWidth: true; spacing: 6
@@ -1448,7 +1448,7 @@ VPage {
                                 }
                             }
                             color: timing.state === "measured" ? Theme.t1 : Theme.t3
-                            font.family: Theme.fontMono
+                            font.family: Theme.fontNum; font.features: Theme.numFeatures
                             font.pixelSize: 10
                             font.weight: Font.DemiBold; font.variableAxes: Theme.axesDemiBold
                         }

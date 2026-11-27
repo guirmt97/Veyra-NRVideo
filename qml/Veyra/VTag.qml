@@ -11,8 +11,8 @@ Rectangle {
     radius: 6
     color: kind === "exp" ? Theme.expSoft
          : kind === "acc" ? Theme.accentSoft
-         : kind === "warn" ? Qt.rgba(0.961, 0.784, 0.294, 0.13)
-         : kind === "ok" ? Qt.rgba(0.239, 0.863, 0.518, 0.12)
+         : kind === "warn" ? Theme.warnSoft
+         : kind === "ok" ? Theme.okSoft
          : Qt.rgba(1, 1, 1, 0.07)
     Text {
         id: tagText

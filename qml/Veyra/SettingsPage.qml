@@ -48,7 +48,7 @@ VPage {
         { id: "play",   label: qsTr("播放", "section"), icon: "play" },
         { id: "audio",  label: qsTr("音频"), icon: "vol" },
         { id: "perf",   label: qsTr("性能"), icon: "gauge" },
-        { id: "compat", label: qsTr("兼容"), icon: "monitor" },
+        { id: "compat", label: qsTr("兼容", "section"), icon: "monitor" },
         { id: "ps5",   label: qsTr("PS5 串流"), icon: "gamepad" },
         { id: "keys",  label: qsTr("快捷键"), icon: "zap" },
         { id: "comp",  label: qsTr("组件与许可"), icon: "box" },
@@ -222,7 +222,7 @@ VPage {
                                   : qsTr("未找到音乐文件：程序目录下的 media/startup-music.mp3")
                             VSwitch {
                                 objectName: "set-intro-music"
-                                checked: veyra.preferences.introMusic !== false
+                                checked: veyra.preferences.introMusic === true
                                 onToggled: checked => {
                                     veyra.setPreference("introMusic", checked)
                                     if (!checked && typeof vyMusic !== "undefined") vyMusic.pause()
@@ -316,6 +316,26 @@ VPage {
                             }
                         }
                         VRow {
+                            // 文字平滑: main.cpp reads textSmoothing before Qt starts, so a
+                            // change applies after a restart (the shared restart prompt).
+                            id: smoothingRow
+                            property string atStart: ""
+                            readonly property string chosen: veyra.preferences.textSmoothing === "cleartype" ? "cleartype" : "gray"
+                            Component.onCompleted: atStart = chosen
+                            label: qsTr("文字平滑")
+                            hint: chosen !== atStart ? qsTr("重启后生效")
+                                                     : qsTr("灰度：文字边缘没有彩边，适合 OLED 等屏幕；ClearType：彩色子像素边缘，适合普通 LCD")
+                            VSeg {
+                                objectName: "set-text-smoothing"
+                                options: [{ id: "gray", label: qsTr("灰度") }, { id: "cleartype", label: "ClearType" }]
+                                current: smoothingRow.chosen
+                                onPicked: id => {
+                                    if (veyra.setPreference("textSmoothing", id) && id !== smoothingRow.atStart)
+                                        obsRestart.open()
+                                }
+                            }
+                        }
+                        VRow {
                             label: qsTr("界面语言")
                             hint: qsTr("立即生效；日志保持中文，方便反馈问题")
                             VSelect {
@@ -365,11 +385,11 @@ VPage {
                                 objectName: "set-default-page"
                                 options: [
                                     { id: "home", label: qsTr("首页") },
-                                    { id: "min", label: qsTr("极简模式") },
                                     { id: "pro", label: qsTr("专业模式") },
                                     { id: "last", label: qsTr("上次") }
                                 ]
-                                current: veyra.defaultPage
+                                // A default saved as 极简 opens 专业 (Main.goPageTarget).
+                                current: veyra.defaultPage === "min" ? "pro" : veyra.defaultPage
                                 onPicked: id => veyra.defaultPage = id
                             }
                         }
@@ -1068,7 +1088,7 @@ VPage {
                     Layout.fillWidth: true
                     spacing: 12
                     visible: root.section === "compat"
-                    VH1 { text: qsTr("兼容") }
+                    VH1 { text: qsTr("兼容", "section") }
                     Text {
                         text: qsTr("界面绘制、OBS、监控软件兼容需重启；HDR 补帧兼容可在播放中切换。")
                         color: Theme.t2
@@ -1279,8 +1299,7 @@ VPage {
                                 { id: "screenshot", a: qsTr("截图") },
                                 { id: "record", a: qsTr("开始 / 停止录制") },
                                 { id: "replay", a: qsTr("保存即时回放"), note: qsTr("需先在「设置 → 播放」开启即时回放") },
-                                { id: "fullscreenStats", a: qsTr("显示 / 隐藏全屏帧率") },
-                                { id: "toggleMode", a: qsTr("切换极简 / 专业") }
+                                { id: "fullscreenStats", a: qsTr("显示 / 隐藏全屏帧率") }
                             ]
                             delegate: VRow {
                                 id: keyRow
@@ -1301,7 +1320,7 @@ VPage {
                                         anchors.centerIn: parent
                                         text: parent.capturing ? qsTr("按下新按键…") : (veyra.shortcuts[keyRow.modelData.id] || qsTr("未设置"))
                                         color: Theme.t1
-                                        font.family: Theme.fontMono
+                                        font.family: Theme.fontNum; font.features: Theme.numFeatures
                                         font.pixelSize: Theme.fsSmall
                                     }
                                     HoverHandler { cursorShape: Qt.PointingHandCursor }
@@ -1535,7 +1554,7 @@ VPage {
                                 width: parent.width
                                 text: veyra.diagnosticsReport()
                                 color: Theme.t2
-                                font.family: Theme.fontMono
+                                font.family: Theme.fontCode
                                 font.pixelSize: Theme.fsSmall
                                 wrapMode: Text.Wrap
                             }

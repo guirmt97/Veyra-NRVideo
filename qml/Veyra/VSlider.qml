@@ -234,7 +234,7 @@ Item {
             verticalAlignment: TextInput.AlignVCenter
             horizontalAlignment: TextInput.AlignHCenter
             color: Theme.t1
-            font.family: Theme.fontMono
+            font.family: Theme.fontNum; font.features: Theme.numFeatures
             font.pixelSize: Theme.fsSmall
             selectByMouse: true
             inputMethodHints: Qt.ImhFormattedNumbersOnly

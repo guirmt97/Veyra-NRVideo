@@ -37,7 +37,7 @@ Rectangle {
             text: (hud.xboxOn ? "Xbox · " : "PC · ") + (s.width > 0 ? s.width + "×" + s.height : "") + " · " + (s.codec || "")
                 + (s.hdr ? " HDR" : "") + " · " + (s.hardware ? qsTr("硬件解码") : qsTr("软件解码"))
             color: Theme.t1
-            font.family: Theme.fontMono
+            font.family: Theme.fontNum; font.features: Theme.numFeatures
             font.pixelSize: 12
             font.weight: Font.DemiBold; font.variableAxes: Theme.axesDemiBold
         }
@@ -47,14 +47,14 @@ Rectangle {
                 + qsTr("  ·  排队 ") + hud.ms(s.queueMs) + qsTr("  ·  解码 ") + hud.ms(s.decodeMs)
                 + qsTr("  ·  码率 ") + (s.videoMbps > 0 ? s.videoMbps.toFixed(1) + " Mbps" : "—")
             color: Theme.t2
-            font.family: Theme.fontMono
+            font.family: Theme.fontNum; font.features: Theme.numFeatures
             font.pixelSize: 11
         }
         Text {
             visible: hud.xboxOn
             text: qsTr("往返 ") + hud.ms(s.rttMs) + qsTr("  ·  解码 ") + hud.ms(s.decodeMs) + qsTr("  ·  码率 ") + (s.videoMbps > 0 ? s.videoMbps.toFixed(1) + " Mbps" : "—")
             color: Theme.t2
-            font.family: Theme.fontMono
+            font.family: Theme.fontNum; font.features: Theme.numFeatures
             font.pixelSize: 11
         }
         Text {
@@ -63,7 +63,7 @@ Rectangle {
                 : qsTr("收 ") + hud.num(s.receivedFps) + qsTr(" / 解 ") + hud.num(s.decodedFps) + qsTr(" fps  ·  包 ") + (s.packets || 0)
                   + qsTr("  ·  FEC 恢复 ") + (s.recovered || 0) + qsTr("  ·  未恢复 ") + (s.lost || 0) + qsTr("  ·  丢帧 ") + (s.dropped || 0)
             color: (s.lost || 0) > 0 ? Theme.warn : Theme.t2
-            font.family: Theme.fontMono
+            font.family: Theme.fontNum; font.features: Theme.numFeatures
             font.pixelSize: 11
         }
         Text {

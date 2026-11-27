@@ -573,6 +573,20 @@ The Qt/QML interface (2026-09-26) draws the Lucide geometry that the approved pr
 The sponsor page (2026-10-19) adds Lucide `coffee` and `external-link` (as `external`) from lucide-static 1.51.0 to the same
 `icons.js`, under the same ISC notice.
 
+## Inter typeface (interface font, 2026-11-27)
+
+Source: https://github.com/rsms/inter/releases/tag/v4.1 (`Inter-4.1.zip`, SHA256 `9883fdd4a49d4fb66bd8177ba6625ef9a64aa45899767dde3d36aa425756b11e`).
+
+The Qt/QML interface uses Inter for Latin and Cyrillic text and for numeric readouts (`qml/Veyra/Theme.qml`). Three unmodified static faces from the archive's `extras/ttf/` ship in `qml/Veyra/fonts/`:
+
+| File | SHA256 |
+|---|---|
+| `Inter-Medium.ttf` | `97ad806f526e41546d46365bb3a393145f75b7b1568913db74549ad8b8dba872` |
+| `Inter-SemiBold.ttf` | `78a843fade9d4612a5567302fb595b56976eb5fcebf4fea5a5912d638bafcde3` |
+| `Inter-Bold.ttf` | `288316099b1e0a47a4716d159098005eef7c0066921f34e3200393dbdb01947f` |
+
+Copyright (c) 2016 The Inter Project Authors. Licensed under the SIL Open Font License 1.1; the full license text from the archive is kept as `qml/Veyra/fonts/Inter-LICENSE.txt` and must accompany any distribution containing these fonts. The fonts may not be sold on their own.
+
 ## Simple Icons brand glyphs (sponsor page, 2026-10-19)
 
 设置 → 赞助作者 draws the TikTok (Douyin uses the same mark), X, GitHub, YouTube, Ko-fi, WeChat and Alipay

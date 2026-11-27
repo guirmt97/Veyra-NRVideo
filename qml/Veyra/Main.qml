@@ -40,7 +40,13 @@ Window {
     property real nodeVideoHeight: 330
     // Every navigation goes through here: "专业" means the node page while the
     // node configuration is active, so the dock never drops into the list UI.
-    function goPageTarget(p) { return p === "pro" && veyra.nodeMode === 1 ? "node" : p }
+    // 极简 was removed from the interface (2026-11-27): every request for it - a
+    // saved default page, a source started from 首页, the bridge's navigate("min") -
+    // lands on 专业. MinimalPage and the cinema geometry stay in the tree, unreached.
+    function goPageTarget(p) {
+        if (p === "min") p = "pro"
+        return p === "pro" && veyra.nodeMode === 1 ? "node" : p
+    }
     function goPage(p) { page = goPageTarget(p) }
     // 设置 → 赞助作者, from the home page's coffee line.
     function showSponsor() {
@@ -51,6 +57,11 @@ Window {
     readonly property var test: typeof vyTest !== "undefined" ? vyTest : ({})
     readonly property real testAspect: test.aspect !== undefined ? test.aspect : 0
     readonly property bool cinema: page === "min"
+    // The fixed title bar (TitleBar.qml) on the windowed pages. 极简 keeps the
+    // window equal to the picture and fullscreen is picture only, so both keep the
+    // drop-down capsule (TopDock) instead. Pages and the video window start below it.
+    readonly property bool titleBarShown: !fullscreen && !cinema
+    readonly property int titleBarOffset: titleBarShown ? Theme.titleBarHeight : 0
     // Maximized behaves like fullscreen for geometry: the screen owns the size,
     // so the cinema aspect rule must not fight the window manager.
     readonly property bool maximized: visibility === Window.Maximized
@@ -241,6 +252,9 @@ Window {
         }
     }
 
+    function belowTitleBar(r) {
+        return { x: r.x, y: r.y + titleBarOffset, width: r.width, height: r.height }
+    }
     // Where the picture sits, per page, computed from the design's own layout
     // numbers rather than read from a laid-out child. A child reports 0x0 on the
     // frame the user opens a file, and that once produced a 1x1 swapchain.
@@ -253,14 +267,15 @@ Window {
         case "min":
             // .min .stage: full width, height = the picture height.
             return { x: 0, y: 0, width: width, height: Math.round(pictureHeight) }
+        // The pages sit below the title bar: their page-space rects move down with them.
         case "pro":
             // Share the page's responsive header, transport and status dimensions.
             // A second fixed-height formula let the HWND cover the playback bar.
-            return proPage.videoViewport
+            return belowTitleBar(proPage.videoViewport)
         case "node":
-            return nodePage.videoViewport
+            return belowTitleBar(nodePage.videoViewport)
         case "exp":
-            return ExportLayout.calculate(width, height, exportPage.compactTab).video
+            return belowTitleBar(ExportLayout.calculate(pages.width, pages.height, exportPage.compactTab).video)
         default:
             return { x: 0, y: 0, width: 0, height: 0 }
         }
@@ -271,6 +286,9 @@ Window {
     Item {
         id: pages
         anchors.fill: parent
+        anchors.topMargin: root.titleBarOffset
+        // The page area changes height with the bar: keep the video window on it.
+        onHeightChanged: videoHost.syncRect()
         // In fullscreen the picture covers the page, and the native video window
         // passes the pointer through: a hidden page control must not take a click
         // meant for the picture.
@@ -394,9 +412,27 @@ Window {
         onClosed: if (root.page === "home" && dialogs.dialog === "") homePage.onboardingEntry.forceActiveFocus()
     }
 
-    // The dock floats above every page and retracts on its own.
+    // The fixed title bar on the windowed pages (TitleBar.qml).
+    TitleBar {
+        id: titleBar
+        anchors.top: parent.top
+        anchors.left: parent.left
+        anchors.right: parent.right
+        visible: root.titleBarShown
+        currentPage: root.page === "node" ? "pro" : root.page
+        maximized: root.maximized
+        onRequestPage: p => root.goPage(p)
+        onRequestMinimize: root.showMinimized()
+        onRequestMaximize: root.toggleMaximized()
+        onRequestClose: root.close()
+        onRequestMove: if (!root.fullscreen) root.startSystemMove()
+    }
+
+    // The dock floats above 极简 and fullscreen and retracts on its own; the
+    // other pages use the title bar.
     TopDock {
         id: dock
+        visible: !root.titleBarShown
         anchors.horizontalCenter: parent.horizontalCenter
         // The node page is the professional mode's node view.
         currentPage: root.page === "node" ? "pro" : root.page
@@ -812,11 +848,8 @@ Window {
     Shortcut { sequence: veyra.shortcuts.screenshot; onActivated: veyra.takeScreenshot() }
     Shortcut { sequence: veyra.shortcuts.record; autoRepeat: false; onActivated: veyra.toggleRecording("shortcut") } // a held key must not toggle at the repeat rate
     Shortcut { sequence: veyra.shortcuts.replay; autoRepeat: false; onActivated: veyra.saveReplay("shortcut") }
-    Shortcut {
-        sequence: veyra.shortcuts.toggleMode
-        enabled: dialogs.dialog === ""
-        onActivated: root.goPage(root.page === "min" ? "pro" : "min")
-    }
+    // shortcuts.toggleMode (Tab, 切换极简 / 专业) has no shortcut since 极简 was removed;
+    // the saved key stays in the preferences, unused.
     Shortcut { sequences: ["F11", "Alt+Return", "Alt+Enter"]; onActivated: root.toggleFullscreen() }
     Shortcut {
         sequence: "Esc"
@@ -867,7 +900,7 @@ Window {
         id: updateBanner
         z: 35
         anchors.top: parent.top
-        anchors.topMargin: 12
+        anchors.topMargin: 12 + root.titleBarOffset
         anchors.horizontalCenter: parent.horizontalCenter
         width: Math.min(500, root.width - 32)
         onOpenRequested: {
@@ -891,7 +924,7 @@ Window {
         property bool on: false
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.top: parent.top
-        anchors.topMargin: 12
+        anchors.topMargin: 12 + root.titleBarOffset
         // Over the picture: cut out of the video window.
         objectName: "videoCover"
         property real coverRadius: 9
@@ -901,7 +934,7 @@ Window {
         color: toast.isError ? "#2A1414" : toast.isWarning ? "#302315" : "#132218"
         border.width: 1
         border.color: toast.isError ? Qt.rgba(1, 0.365, 0.365, 0.4)
-                     : toast.isWarning ? Theme.warn : Qt.rgba(0.239, 0.863, 0.518, 0.35)
+                     : toast.isWarning ? Theme.warn : Theme.okEdge
         opacity: on ? 1 : 0
         visible: opacity > 0.01
         transform: Translate { id: toastShift; y: toast.on ? 0 : -8
@@ -1096,7 +1129,7 @@ Window {
         // Open on the configured page: the user's saved preference, or the
         // override a test passes on the command line.
         if (veyra.initialPage.length > 0)
-            root.page = veyra.initialPage === "pro" && veyra.nodeMode === 1 ? "node" : veyra.initialPage
+            root.page = root.goPageTarget(veyra.initialPage)
         if (root.test.tab !== undefined) proPage.tab = root.test.tab
         if (root.testAspect > 0) root.fitToFilm(root.testAspect)
         if (root.test.dialog !== undefined) dialogs.open(root.test.dialog)
@@ -1117,7 +1150,9 @@ Window {
 
     // Startup music plays once, continuing after the intro or without it. Media-open
     // intent or the shared setting/button permanently stops it for this launch.
-    readonly property bool musicOn: typeof vyMusic !== "undefined" && veyra.preferences.introMusic !== false
+    // Off unless the user turns it on in 设置 → 外观 (default changed 2026-11-27; a
+    // saved true still plays).
+    readonly property bool musicOn: typeof vyMusic !== "undefined" && veyra.preferences.introMusic === true
     readonly property bool musicSounding: typeof vyMusic !== "undefined" && (vyMusic.state === "loading" || vyMusic.state === "playing")
     function stopStartupMusicForSession() {
         if (typeof vyMusic === "undefined") return

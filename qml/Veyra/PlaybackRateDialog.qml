@@ -47,7 +47,7 @@ Popup {
             objectName: dialog.objectName+"-input"
             Accessible.name: qsTr("播放倍速")
             Layout.fillWidth: true
-            color: Theme.t1; font.family: Theme.fontMono; font.pixelSize: 18
+            color: Theme.t1; font.family: Theme.fontNum; font.features: Theme.numFeatures; font.pixelSize: 18
             selectByMouse: true
             validator: DoubleValidator { bottom: veyra.minimumPlaybackRate; top: veyra.maximumPlaybackRate; decimals: 2; notation: DoubleValidator.StandardNotation; locale: "C" }
             background: Rectangle { radius: 8; color: Theme.bgOuter; border.width: 1; border.color: input.activeFocus ? Theme.t2 : Theme.stroke2 }

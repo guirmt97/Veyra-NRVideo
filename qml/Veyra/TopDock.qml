@@ -40,8 +40,8 @@ Item {
     readonly property real barY: bar.y
 
     // --- page definitions (order and tooltips from core.js) ---------------
+    // 极简 removed 2026-11-27 (Main.goPageTarget sends it to 专业).
     readonly property var items: [
-        { id: "min",   icon: "tv", tip: qsTr("极简") },
         { id: "pro",   icon: "sliders", tip: qsTr("专业模式") },
         { id: "exp",   icon: "upload", tip: qsTr("导出") },
         { id: "set",   icon: "settings", tip: qsTr("设置") }
@@ -297,7 +297,7 @@ Item {
             Repeater {
                 model: [
                     { id: "min", icon: "minus", tip: qsTr("最小化") },
-                    { id: "max", icon: "max", tip: dockRoot.maximized ? qsTr("还原") : qsTr("最大化") },
+                    { id: "max", icon: "max", tip: dockRoot.maximized ? qsTr("还原", "window") : qsTr("最大化") },
                     { id: "close", icon: "x", tip: qsTr("关闭") }
                 ]
                 delegate: Item {

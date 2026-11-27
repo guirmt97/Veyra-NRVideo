@@ -66,7 +66,7 @@ Item {
         horizontalAlignment: Text.AlignHCenter
         text: orb.value
         color: orb.known ? Theme.t1 : Theme.t3
-        font.family: Theme.fontMono
+        font.family: Theme.fontNum; font.features: Theme.numFeatures
         font.pixelSize: orb.size >= 50 ? 11 : 9
         font.weight: Font.DemiBold; font.variableAxes: Theme.axesDemiBold
         fontSizeMode: Text.HorizontalFit; minimumPixelSize: 8

@@ -16,7 +16,7 @@ Rectangle {
         anchors.centerIn: parent
         text: control.rateLabel
         color: Theme.t1
-        font.family: Theme.fontMono
+        font.family: Theme.fontNum; font.features: Theme.numFeatures
         font.pixelSize: 12
     }
     HoverHandler { id: hover; cursorShape: Qt.PointingHandCursor }

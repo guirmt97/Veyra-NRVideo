@@ -188,7 +188,7 @@ VPage {
                 anchors.centerIn: parent
                 text: card.layerNumber
                 color: Theme.accent
-                font.family: Theme.fontMono; font.pixelSize: 11
+                font.family: Theme.fontNum; font.features: Theme.numFeatures; font.pixelSize: 11
                 font.weight: Font.DemiBold; font.variableAxes: Theme.axesDemiBold
             }
         }
@@ -239,7 +239,7 @@ VPage {
                 anchors.centerIn: parent
                 text: card.layerNumber
                 color: "#FF8FBF"
-                font.family: Theme.fontMono; font.pixelSize: 11
+                font.family: Theme.fontNum; font.features: Theme.numFeatures; font.pixelSize: 11
                 font.weight: Font.DemiBold; font.variableAxes: Theme.axesDemiBold
             }
         }
@@ -740,7 +740,7 @@ VPage {
                 Text {
                     text: veyra.positionText
                     color: Theme.t2
-                    font.family: Theme.fontMono
+                    font.family: Theme.fontNum; font.features: Theme.numFeatures
                     font.pixelSize: Theme.fsSmall
                 }
                 Item {
@@ -817,7 +817,7 @@ VPage {
                     text: veyra.durationText
                     visible: !veyra.liveTimeshift.available
                     color: Theme.t2
-                    font.family: Theme.fontMono
+                    font.family: Theme.fontNum; font.features: Theme.numFeatures
                     font.pixelSize: Theme.fsSmall
                 }
                 VButton {
@@ -954,28 +954,28 @@ VPage {
                         text: veyra.sourceSummary.length > 0
                               ? veyra.sourceSummary + " · " + veyra.sourceFps.toFixed(2)
                               : "—"
-                        color: Theme.t1; font.family: Theme.fontMono; font.pixelSize: 12
+                        color: Theme.t1; font.family: Theme.fontNum; font.features: Theme.numFeatures; font.pixelSize: 12
                         horizontalAlignment: Text.AlignRight
                     }
                     Text { text: qsTr("输出"); color: Theme.t3; font.family: Theme.fontUi; font.pixelSize: 12 }
                     Text {
                         Layout.fillWidth: true
                         text: veyra.outputSummary.length > 0 ? veyra.outputSummary : "—"
-                        color: Theme.t1; font.family: Theme.fontMono; font.pixelSize: 12
+                        color: Theme.t1; font.family: Theme.fontNum; font.features: Theme.numFeatures; font.pixelSize: 12
                         horizontalAlignment: Text.AlignRight
                     }
                     Text { text: qsTr("光流"); color: Theme.t3; font.family: Theme.fontUi; font.pixelSize: 12 }
                     Text {
                         Layout.fillWidth: true
                         text: veyra.flowBackend.length > 0 ? veyra.flowBackend : qsTr("未执行")
-                        color: Theme.t1; font.family: Theme.fontMono; font.pixelSize: 12
+                        color: Theme.t1; font.family: Theme.fontNum; font.features: Theme.numFeatures; font.pixelSize: 12
                         horizontalAlignment: Text.AlignRight
                     }
                     Text { text: qsTr("色彩"); color: Theme.t3; font.family: Theme.fontUi; font.pixelSize: 12 }
                     Text {
                         Layout.fillWidth: true
                         text: veyra.colorStatus.length > 0 ? veyra.colorStatus : "—"
-                        color: Theme.t1; font.family: Theme.fontMono; font.pixelSize: 12
+                        color: Theme.t1; font.family: Theme.fontNum; font.features: Theme.numFeatures; font.pixelSize: 12
                         horizontalAlignment: Text.AlignRight
                         elide: Text.ElideRight
                     }
@@ -985,7 +985,7 @@ VPage {
                         objectName: "pro-display-hdr"
                         Layout.fillWidth: true
                         text: veyra.displayHdr > 0 ? qsTr("开") : veyra.displayHdr === 0 ? qsTr("关") : qsTr("未知")
-                        color: Theme.t1; font.family: Theme.fontMono; font.pixelSize: 12
+                        color: Theme.t1; font.family: Theme.fontNum; font.features: Theme.numFeatures; font.pixelSize: 12
                         horizontalAlignment: Text.AlignRight
                     }
                     Text { text: qsTr("可变刷新"); color: Theme.t3; font.family: Theme.fontUi; font.pixelSize: 12 }
@@ -993,7 +993,7 @@ VPage {
                         objectName: "pro-display-vrr"
                         Layout.fillWidth: true
                         text: veyra.vrrSummary + (veyra.displayRefreshHz > 0 ? " · " + veyra.displayRefreshHz.toFixed(0) + " Hz" : "")
-                        color: veyra.vrrState >= 4 ? Theme.ok : Theme.t1; font.family: Theme.fontMono; font.pixelSize: 12
+                        color: veyra.vrrState >= 4 ? Theme.ok : Theme.t1; font.family: Theme.fontNum; font.features: Theme.numFeatures; font.pixelSize: 12
                         horizontalAlignment: Text.AlignRight
                         elide: Text.ElideRight
                     }
@@ -1004,7 +1004,7 @@ VPage {
                         visible: veyra.networkActive
                         Layout.fillWidth: true
                         text: veyra.networkSummary
-                        color: veyra.networkHolding ? Theme.warn : Theme.t1; font.family: Theme.fontMono; font.pixelSize: 12
+                        color: veyra.networkHolding ? Theme.warn : Theme.t1; font.family: Theme.fontNum; font.features: Theme.numFeatures; font.pixelSize: 12
                         horizontalAlignment: Text.AlignRight
                         // The card is narrow: the three figures wrap instead of losing the last one.
                         wrapMode: Text.WordWrap
@@ -1043,7 +1043,7 @@ VPage {
                         visible: !meter2.narrow
                         text: qsTr("预算 ") + veyra.stageBudgetMs.toFixed(1) + qsTr(" ms / 源帧")
                         color: Theme.t3
-                        font.family: Theme.fontMono
+                        font.family: Theme.fontNum; font.features: Theme.numFeatures
                         font.pixelSize: 11
                     }
                 }
@@ -1061,7 +1061,7 @@ VPage {
                     }
                     // The value column fits "000.0 ms" and the unmeasured word in the interface
                     // language (a fixed 48px let the English "Not measured" run out of the card).
-                    FontMetrics { id: stageValueMetrics; font.family: Theme.fontMono; font.pixelSize: 11 }
+                    FontMetrics { id: stageValueMetrics; font.family: Theme.fontNum; font.features: Theme.numFeatures; font.pixelSize: 11 }
                     readonly property real stageValueWidth: Math.min(120, Math.ceil(Math.max(stageValueMetrics.advanceWidth("000.0 ms"), stageValueMetrics.advanceWidth(qsTr("未测量")))) + 2)
                     Layout.fillWidth: true
                     columns: meter2.width - 28 >= 2 * (stageLabelWidth + stageValueWidth + 16) + 16 ? 2 : 1
@@ -1127,7 +1127,7 @@ VPage {
                             ToolTip.visible: stageValueHover.hovered && modelData.measured
                             ToolTip.text: qsTr("平均 ") + modelData.ms.toFixed(2) + " ms · P95 " + (modelData.p95 || 0).toFixed(2) + qsTr(" ms（最近一秒）")
                             color: modelData.measured ? Theme.t1 : Theme.t3
-                            font.family: Theme.fontMono
+                            font.family: Theme.fontNum; font.features: Theme.numFeatures
                             font.pixelSize: 11
                             horizontalAlignment: Text.AlignRight
                         }
@@ -1174,7 +1174,7 @@ VPage {
                                 objectName: "fps-submit"
                                 text: veyra.submitFpsKnown ? veyra.submitFps.toFixed(1) : qsTr("未测")
                                 color: veyra.submitFpsKnown ? Theme.ok : Theme.t3
-                                font.family: Theme.fontMono
+                                font.family: Theme.fontNum; font.features: Theme.numFeatures
                                 font.pixelSize: 22
                                 font.weight: Font.DemiBold; font.variableAxes: Theme.axesDemiBold
                             }
@@ -1184,7 +1184,7 @@ VPage {
                                 objectName: "fps-low1"
                                 text: veyra.submitLowFpsKnown ? veyra.submitLowFps.toFixed(1) : "—"
                                 color: Theme.t1
-                                font.family: Theme.fontMono
+                                font.family: Theme.fontNum; font.features: Theme.numFeatures
                                 font.pixelSize: 13
                                 font.weight: Font.DemiBold; font.variableAxes: Theme.axesDemiBold
                             }
@@ -1233,14 +1233,14 @@ VPage {
                             Text {
                                 Layout.fillWidth: true
                                 text: veyra.queuedFramesKnown ? veyra.queuedFrames.toFixed(0) + qsTr(" 帧") : qsTr("未测")
-                                color: Theme.t1; font.family: Theme.fontMono; font.pixelSize: 12
+                                color: Theme.t1; font.family: Theme.fontNum; font.features: Theme.numFeatures; font.pixelSize: 12
                                 horizontalAlignment: Text.AlignRight
                             }
                             Text { text: qsTr("跳过源帧"); color: Theme.t3; font.family: Theme.fontUi; font.pixelSize: 12 }
                             Text {
                                 Layout.fillWidth: true
                                 text: String(veyra.skippedFrames)
-                                color: Theme.t1; font.family: Theme.fontMono; font.pixelSize: 12
+                                color: Theme.t1; font.family: Theme.fontNum; font.features: Theme.numFeatures; font.pixelSize: 12
                                 horizontalAlignment: Text.AlignRight
                             }
                         }

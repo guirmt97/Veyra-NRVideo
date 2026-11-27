@@ -87,7 +87,7 @@ DialogLayer {
             Layout.fillWidth: true
             text: saveDialog.nameTaken ? qsTr("已有同名预设，换一个名称才能保存")
                   : presetNameField.text.trim().length > 0 ? qsTr("可以保存")
-                  : qsTr("名称会显示在极简模式和导出页的预设菜单里")
+                  : qsTr("名称会显示在专业模式和导出页的预设菜单里")
             color: saveDialog.nameTaken ? Theme.warn : Theme.ok
             font.family: Theme.fontUi
             font.pixelSize: 11

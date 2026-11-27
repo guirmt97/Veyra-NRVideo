@@ -11,6 +11,7 @@
 // window to match. That keeps the layout in QML (where it belongs) and the
 // pixels in D3D12 (where the latency budget lives).
 #include <QApplication>
+#include <QFont>
 #include <QUrlQuery>
 #include <QProcess>
 #include <QIcon>
@@ -781,7 +782,26 @@ static int runApplication(int argc, char** argv, QString& restartProgram, QStrin
         GetEnvironmentVariableW(L"CUDA_CACHE_MAXSIZE", value, 32);
         veyra::log::info("app", std::format("CUDA compute cache maxSize={} (compiled VFG kernels are kept between sessions)", std::string(value, value + wcslen(value))));
     }
+    // 设置 → 外观 → 文字平滑 (textSmoothing): grayscale unless ClearType is chosen.
+    // ClearType's coloured subpixel edges assume an RGB-stripe LCD; on OLED and other
+    // panels, and on this light-on-dark interface, they show as colour fringes.
+    // GPU interface: Qt Quick's distance-field text is subpixel by default on Windows;
+    // QSG_DISTANCEFIELD_ANTIALIASING=gray removes the fringes (measured 2026-11-27:
+    // mean off-axis colour error 32.7 -> 0.5 on the settings page). Set for this
+    // process only, before Qt starts, and never over a value the user set.
+    const bool clearTypeText = saved.value(QStringLiteral("textSmoothing")).toString() == QStringLiteral("cleartype");
+    if (!clearTypeText && !qEnvironmentVariableIsSet("QSG_DISTANCEFIELD_ANTIALIASING"))
+        qputenv("QSG_DISTANCEFIELD_ANTIALIASING", "gray");
     QApplication app(argc, argv);
+    // Software interface: text is drawn by QPainter with the system's ClearType setting.
+    // QML Text fonts start from the application font, so its style strategy carries to
+    // every Text that only sets family/size/weight. (Not yet measured on a build.)
+    if (!clearTypeText) {
+        QFont uiFont = QApplication::font();
+        uiFont.setStyleStrategy(QFont::StyleStrategy(uiFont.styleStrategy() | QFont::NoSubpixelAntialias));
+        QApplication::setFont(uiFont);
+    }
+    veyra::log::info("app", std::format("text smoothing={}", clearTypeText ? "cleartype" : "grayscale"));
     // Qt does not automatically use the executable's Win32 icon for its windows.
     // Load the same embedded multi-size resource for the taskbar and Alt+Tab.
     QIcon appIcon;

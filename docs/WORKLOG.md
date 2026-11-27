@@ -1,5 +1,30 @@
 # 当前工作日志
 
+## 2026-11-27 界面字体 Inter 与配色微调（未构建）
+
+- 字体：随包附带 Inter 4.1 四个静态字重（Regular / Medium / SemiBold / Bold，SIL OFL 1.1），放在 `qml/Veyra/fonts/`，由 `Theme.qml` 的 FontLoader 加载。英、西、法、德、葡、俄界面改用 Inter；简中仍为 Noto Sans SC，繁中、日、韩仍用各自的 Windows UI 字体。`Theme.fontMono`（Consolas）改名 `Theme.fontNum`，所有读数（FPS、帧时间、时间码等 48 处）改用 Inter 并加 `font.features: Theme.numFeatures`（tnum 等宽数字）。诊断报告保持等宽，用新的 `Theme.fontCode`（Consolas）。来源、压缩包与逐文件 SHA256 见 [THIRD_PARTY_NOTICES](../THIRD_PARTY_NOTICES.md)。
+- 配色（仅日落配色，经典配色保持原型数值）：`t3` 透明度 0.40 → 0.50，小号提示文字对比度约 3.7:1 → 4.8:1。新增 `okSoft` / `okEdge` / `warnSoft`，VTag 与提示条不再在日落配色里使用经典绿色底。
+- 英文译文：`i18n/catalog.json` 修改 3 条 `en`（「有陀螺仪」「整片偏暗」「曲线没有设硬上限，不会裁剪片源峰值」），新增 `兼容`/`section` 一条（设置分区名 Compatibility；PS5 对话框的「兼容」档位仍为 Compatible），`SettingsPage.qml` 两处改用 `qsTr("兼容", "section")`。其余格式逐字节不变。全部条目均有英文；C++ 送到界面的拼接消息也已在表内。
+- 预览：未构建。把同样的 QML 改动套到 2.1.9 便携包（Qt 6.8.3）副本 `C:/VeyraDev/preview-2.1.9`，私有 `--data-dir`，英文界面，对比原 QML 截图首页、设置、专业页（含 GIF 播放）。界面正常加载，Inter 与等宽数字生效，窄提示列多换一两行但无截断。GPU 阶段「Not measured」压到进度条是 2.1.9 固定 48px 列的问题，2.2.1 源码已按字体测宽。翻译表编译在 exe 里，本次译文修改未在预览中出现。
+- 未验证：Qt Quick 测试、2.2.1 实际构建、节点页与各对话框截图、中日韩界面。
+
+### 同日第二轮：文字平滑、字重、启动音乐、固定标题栏
+
+- 现象：用户 OLED 带鱼屏（3440×1440、125% 缩放）上文字发虚。本机 RTSS 在运行，界面按监控软件兼容强制软件绘制，文字为 ClearType 彩色子像素边缘。实测（同一设置页、像素离开「背景→文字」灰度连线的平均距离，0 为纯灰度）：软件 42.3；GPU 默认 32.7；GPU + `QML_DISABLE_DISTANCEFIELD` 42.6；GPU + `QSG_DISTANCEFIELD_ANTIALIASING=gray` 0.5。`QT_SUBPIXEL_AA_TYPE`（NONE / 0）对软件绘制无效。
+- 新偏好 `textSmoothing`（`gray` 缺省 / `cleartype`，设置 → 外观 → 文字平滑，重启生效）。`main.cpp` 在 Qt 启动前为本进程设置 `QSG_DISTANCEFIELD_ANTIALIASING=gray`（用户已设则不覆盖），并给应用默认字体加 `QFont::NoSubpixelAntialias` 供软件绘制。后者**未构建、未实测**。未改「界面绘制」默认（软件），理由同 2026-10-26 计划：GPU 界面 469 MiB 对 105 MiB 显存及监控软件冲突。
+- 字重：`Theme.qml` 不再加载 Inter Regular，常规字重落到 Medium（预览实测灰度下笔画更实）。删除 `Inter-Regular.ttf`，NOTICES 改为三个字重。
+- 启动音乐默认关闭：`introMusic` 仅在保存为 true 时播放（Main.qml / SettingsPage.qml）；已保存 true 的用户不变。
+- 固定标题栏 `TitleBar.qml`：首页 / 专业 / 节点 / 导出 / 设置显示，含图标 + 文字页签、拖动与双击最大化、引擎灯、Windows 式窗口按钮。极简与全屏仍用 TopDock 胶囊（窗口即画面）。`pages` 下移 `Theme.titleBarHeight`（40），`videoRect()` 的专业 / 节点 / 导出视频矩形同步下移，导出布局改按 `pages` 尺寸计算；更新横幅与提示条下移。
+- 译文：新增「文字平滑」「灰度」及说明、「还原」(window) = Restore（原「还原」英文为 Reset，窗口按钮提示错误）、「引擎运行中 / 未运行」；英文 colour 统一为 color（4 条）。
+- 预览（2.1.9 包，GPU + 灰度 + Medium）：专业页（GIF 播放）视频窗口在标题栏下方对齐，首页、极简正常，日志无 QML 错误。2.1.9 的 exe 内置旧翻译表，预览里新文字显示中文原文。
+
+### 同日第三轮：移除极简页
+
+- 用户要求去掉极简页。`Main.goPageTarget()` 把 `min` 一律转到专业（节点模式时为节点），启动默认页 `initialPage` 也走这里；首页开片源、桥接 `navigate("min")`（屏幕采集等）因此都进专业页。标题栏、TopDock 去掉极简；设置 → 启动与窗口「打开时的默认页面」去掉极简（已保存的 `min` 显示为专业）；去掉 Tab「切换极简 / 专业」快捷键及其设置行（偏好里的键值保留不用）。预设管理/保存两处提示改为「专业模式和导出页」并补 9 种译文。
+- `MinimalPage.qml`、影院几何（`cinema`、`fitToFilm`）与 C++ 中的 `min` 判断保留未删，不可达；需要彻底清理时再做并跑 Qt Quick 测试。
+- 预览：`--page min` 打开专业页；首页带文件启动进入专业页并播放；页签为首页 / 专业模式 / 导出 / 设置；日志无 QML 错误。
+- 去掉极简后「专业模式」没有对照，用户选定外文名 Studio：`i18n/catalog.json` 7 条含该页名称的条目在 en/ja/ko/es/fr/de/pt-BR/ru 共 56 处改为 Studio / スタジオ / 스튜디오 / Estudio / Studio / Studio / Estúdio / Студия，同时重写其中机翻不通的法、德、葡、西句子。中文源文（专业模式）与繁中未改。2.1.9 预览的 exe 内置旧翻译表，看不到此改名，需构建后确认。
+
 ## 2026-11-23 2.2.1 正式发布
 
 - 应用和对应源码标签指向 `b9cc86aa`。正式包继续使用 `b111dec5` 已验收的产品构建。包与版本标签之间只有文档差异。核对从旧 GitHub main 新增的 2,216 个可达对象，未发现新增的运行库、模型、私有媒体或配置文件。

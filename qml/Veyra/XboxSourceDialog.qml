@@ -83,7 +83,7 @@ DialogLayer {
                 Layout.alignment: Qt.AlignHCenter
                 text: xbDialog.st.code || ""
                 color: Theme.t1
-                font.family: Theme.fontMono
+                font.family: Theme.fontNum; font.features: Theme.numFeatures
                 font.pixelSize: 30
                 font.letterSpacing: 4
             }

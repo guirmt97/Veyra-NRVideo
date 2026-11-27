@@ -133,7 +133,7 @@ DialogLayer {
                         + (veyra.sourceFormatText.split(" · ").length > 2 ? " · " + veyra.sourceFormatText.split(" · ")[1] : "")
                       : (veyra.captureFormatLabel.length ? veyra.captureFormatLabel : qsTr("选择设备和格式后连接"))
                 color: Theme.t2
-                font.family: Theme.fontMono
+                font.family: Theme.fontNum; font.features: Theme.numFeatures
                 font.pixelSize: 11
                 elide: Text.ElideRight
             }

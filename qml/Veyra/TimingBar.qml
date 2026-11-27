@@ -54,7 +54,7 @@ Item {
                               ? modelData.label + " " + modelData.ms.toFixed(1)
                               : modelData.label + " —"
                         color: modelData.measured ? Theme.accentInk : Theme.t3
-                        font.family: Theme.fontMono
+                        font.family: Theme.fontNum; font.features: Theme.numFeatures
                         font.pixelSize: 10
                         elide: Text.ElideRight
                         width: parent.width - 8

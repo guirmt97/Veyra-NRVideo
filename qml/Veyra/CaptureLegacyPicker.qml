@@ -74,7 +74,7 @@ Popup {
                 contentItem: Text {
                     text: modelData.label
                     color: modelData.disabled ? Theme.t3 : modelData.danger ? Theme.err : modelData.costHint ? Theme.warn : Theme.t1
-                    font.family: Theme.fontMono; font.pixelSize: 11
+                    font.family: Theme.fontNum; font.features: Theme.numFeatures; font.pixelSize: 11
                     elide: Text.ElideRight; verticalAlignment: Text.AlignVCenter
                 }
                 background: Rectangle { radius: 6; color: parent.highlighted ? Qt.rgba(1,1,1,.1) : parent.hovered ? Qt.rgba(1,1,1,.05) : "transparent" }

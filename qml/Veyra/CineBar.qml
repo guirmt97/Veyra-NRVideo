@@ -215,7 +215,7 @@ Rectangle {
                 Text {
                     text: veyra.positionText
                     color: Theme.t3
-                    font.family: Theme.fontMono
+                    font.family: Theme.fontNum; font.features: Theme.numFeatures
                     font.pixelSize: 10
                 }
                 Item {
@@ -352,7 +352,7 @@ Rectangle {
                                   ? "−" + veyra.formatTime(veyra.liveTimeshift.end - veyra.timelineSeconds(seekArea.hoverFrac))
                                   : veyra.formatTime(veyra.timelineSeconds(seekArea.hoverFrac))
                             color: Theme.t1
-                            font.family: Theme.fontMono
+                            font.family: Theme.fontNum; font.features: Theme.numFeatures
                             font.pixelSize: 11
                             font.weight: Font.Medium; font.variableAxes: Theme.axesMedium
                             Rectangle {
@@ -417,7 +417,7 @@ Rectangle {
                     text: veyra.durationText
                     visible: !veyra.liveTimeshift.available
                     color: Theme.t3
-                    font.family: Theme.fontMono
+                    font.family: Theme.fontNum; font.features: Theme.numFeatures
                     font.pixelSize: 10
                 }
                 VButton {
