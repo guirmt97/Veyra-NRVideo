@@ -177,10 +177,14 @@ jobs:
           # OpenSSL Crypto (update-manifest signatures): CMake links whatever OpenSSL it
           # finds, on this runner the preinstalled shared build, so ship that DLL and its
           # licence. Without it the program failed to start (STATUS_DLL_NOT_FOUND).
-          $cryptoLib = (Get-Content C:\b\CMakeCache.txt | Where-Object { $_ -match '^OPENSSL_CRYPTO_LIBRARY' } | Select-Object -First 1) -replace '^[^=]*=', ''
-          $cryptoLib = ($cryptoLib -split ';' | Where-Object { $_ -match 'libcrypto' } | Select-Object -First 1)
-          if (-not $cryptoLib) { throw 'OPENSSL_CRYPTO_LIBRARY not found in CMakeCache.txt' }
-          $sslRoot = $cryptoLib.Substring(0, $cryptoLib.ToLowerInvariant().IndexOf('/lib/'))
+          # FindOpenSSL caches OPENSSL_INCLUDE_DIR everywhere; the library entry is named
+          # LIB_EAY_RELEASE / LIB_EAY in its MSVC layout, so the include dir finds the root.
+          $cache = Get-Content C:\b\CMakeCache.txt
+          $sslInclude = ($cache | Where-Object { $_ -match '^OPENSSL_INCLUDE_DIR:' } | Select-Object -First 1) -replace '^[^=]*=', ''
+          $cryptoLib = ($cache | Where-Object { $_ -match '^(OPENSSL_CRYPTO_LIBRARY|LIB_EAY_RELEASE|LIB_EAY)(:|=)' } | Select-Object -First 1) -replace '^[^=]*=', ''
+          if ($sslInclude) { $sslRoot = Split-Path ($sslInclude -replace '/', '\') -Parent }
+          elseif ($cryptoLib) { $lib = ($cryptoLib -split ';' | Where-Object { $_ -match 'crypto' } | Select-Object -First 1); $sslRoot = $lib.Substring(0, $lib.ToLowerInvariant().IndexOf('/lib/')) }
+          else { throw 'OpenSSL include dir / crypto library not found in CMakeCache.txt' }
           $cryptoDll = Get-ChildItem $sslRoot -Recurse -Filter 'libcrypto-3-x64.dll' -ErrorAction SilentlyContinue | Select-Object -First 1
           if (-not $cryptoDll) { throw "libcrypto-3-x64.dll not found under $sslRoot" }
           Copy-Item $cryptoDll.FullName $stage
