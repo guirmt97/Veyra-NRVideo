@@ -247,8 +247,9 @@ jobs:
           # Fork updater: "Update Veyra.cmd" installs this repository's latest release
           # over the package, keeping runtime_local (settings), runtime and media.
           Copy-Item scripts/fork/Update-Veyra.ps1, 'scripts/fork/Update Veyra.cmd' $stage
-          Set-Content -Encoding ascii -NoNewline "$stage\VERSION.txt" $env:VEYRA_DISPLAY
-          Set-Content -Encoding ascii -NoNewline "$stage\update-repository.txt" $env:GITHUB_REPOSITORY
+          # Named parameters: positionally, "owner/repo" was taken as a second path.
+          Set-Content -LiteralPath "$stage\VERSION.txt" -Value $env:VEYRA_DISPLAY -Encoding ascii -NoNewline
+          Set-Content -LiteralPath "$stage\update-repository.txt" -Value $env:GITHUB_REPOSITORY -Encoding ascii -NoNewline
           @'
           Veyra Windows CI build for development testing.
           The official release packages are on the project's GitHub Releases page.

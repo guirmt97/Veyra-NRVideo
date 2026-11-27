@@ -88,7 +88,7 @@ try {
         Get-ChildItem $app -Force | Where-Object { $keep -notcontains $_.Name } | ForEach-Object {
             Copy-Item $_.FullName (Join-Path $previous $_.Name) -Recurse -Force
         }
-        Set-Content -Encoding ascii -NoNewline (Join-Path $previous 'VERSION.txt') $installed
+        Set-Content -LiteralPath (Join-Path $previous 'VERSION.txt') -Value $installed -Encoding ascii -NoNewline
 
         # qml is replaced as a whole so files removed upstream do not linger.
         if (Test-Path (Join-Path $app 'qml')) { Remove-Item (Join-Path $app 'qml') -Recurse -Force }
