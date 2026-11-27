@@ -16,7 +16,7 @@
 
 **Studio:** fixed title bar, video, enhancement settings and live stats on one page.
 
-![Studio page with the fixed title bar](docs/screenshots/studio.png)
+![Studio page with the fixed title bar](docs/screenshots/studio-2.png)
 
 **Settings, before and after:** the drop-down capsule becomes a title bar, text uses Inter, hints have more contrast and startup music is off.
 
