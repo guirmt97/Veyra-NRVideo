@@ -11,7 +11,6 @@
 // window to match. That keeps the layout in QML (where it belongs) and the
 // pixels in D3D12 (where the latency budget lives).
 #include <QApplication>
-#include <QFont>
 #include <QUrlQuery>
 #include <QProcess>
 #include <QIcon>
@@ -789,19 +788,30 @@ static int runApplication(int argc, char** argv, QString& restartProgram, QStrin
     // QSG_DISTANCEFIELD_ANTIALIASING=gray removes the fringes (measured 2026-11-27:
     // mean off-axis colour error 32.7 -> 0.5 on the settings page). Set for this
     // process only, before Qt starts, and never over a value the user set.
+    // Software interface (the default, and forced while RTSS and similar overlays run):
+    // QPainter draws with the Windows DirectWrite engine, which follows the system
+    // ClearType setting; a NoSubpixelAntialias application font did not reach QML
+    // text (measured on the CI build: 36-47 off-axis error, same as ClearType). Qt's
+    // FreeType engine renders grayscale: 34.0 -> 0.6 on the same page and monitor.
+    // Japanese, Korean and Chinese were checked for missing glyphs with it; Theme.qml
+    // gives Simplified Chinese a single installed font so fallback does not mix weights.
     const bool clearTypeText = saved.value(QStringLiteral("textSmoothing")).toString() == QStringLiteral("cleartype");
-    if (!clearTypeText && !qEnvironmentVariableIsSet("QSG_DISTANCEFIELD_ANTIALIASING"))
-        qputenv("QSG_DISTANCEFIELD_ANTIALIASING", "gray");
-    QApplication app(argc, argv);
-    // Software interface: text is drawn by QPainter with the system's ClearType setting.
-    // QML Text fonts start from the application font, so its style strategy carries to
-    // every Text that only sets family/size/weight. (Not yet measured on a build.)
+    static constexpr char kGrayDistanceField[] = "gray";
+    static constexpr char kFreeTypePlatform[] = "windows:fontengine=freetype";
     if (!clearTypeText) {
-        QFont uiFont = QApplication::font();
-        uiFont.setStyleStrategy(QFont::StyleStrategy(uiFont.styleStrategy() | QFont::NoSubpixelAntialias));
-        QApplication::setFont(uiFont);
+        if (!qEnvironmentVariableIsSet("QSG_DISTANCEFIELD_ANTIALIASING"))
+            qputenv("QSG_DISTANCEFIELD_ANTIALIASING", kGrayDistanceField);
+        if (!qEnvironmentVariableIsSet("QT_QPA_PLATFORM"))
+            qputenv("QT_QPA_PLATFORM", kFreeTypePlatform);
+    } else {
+        // A restart after choosing ClearType inherits the values set above from the
+        // previous run: clear exactly those, never a different value the user chose.
+        if (qgetenv("QSG_DISTANCEFIELD_ANTIALIASING") == kGrayDistanceField) qunsetenv("QSG_DISTANCEFIELD_ANTIALIASING");
+        if (qgetenv("QT_QPA_PLATFORM") == kFreeTypePlatform) qunsetenv("QT_QPA_PLATFORM");
     }
-    veyra::log::info("app", std::format("text smoothing={}", clearTypeText ? "cleartype" : "grayscale"));
+    QApplication app(argc, argv);
+    veyra::log::info("app", std::format("text smoothing={} platform={}", clearTypeText ? "cleartype" : "grayscale",
+        qEnvironmentVariable("QT_QPA_PLATFORM").toStdString()));
     // Qt does not automatically use the executable's Win32 icon for its windows.
     // Load the same embedded multi-size resource for the taskbar and Alt+Tab.
     QIcon appIcon;

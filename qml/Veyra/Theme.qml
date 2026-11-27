@@ -159,10 +159,15 @@ QtObject {
     // Noto Sans SC ships as a variable font; Qt 6.8.3 maps font.weight 600 to a thin
     // instance of it (500 and 700 are fine), so every DemiBold also sets the wght axis
     // directly (G1.3, tmp/.../min/Font.qml).
+    // Noto Sans SC is not bundled; without it each Han character fell back on its own
+    // and one line mixed weights (seen with the FreeType engine, 2026-11-27), so
+    // Simplified Chinese uses Windows' own Microsoft YaHei UI when Noto is missing.
+    readonly property bool hasNotoSansSC: Qt.fontFamilies().indexOf("Noto Sans SC") >= 0
     readonly property string fontUi: Qt.uiLanguage === "ja" ? "Yu Gothic UI"
                                    : Qt.uiLanguage === "ko" ? "Malgun Gothic"
                                    : Qt.uiLanguage === "zh-TW" ? "Microsoft JhengHei UI"
-                                   : Qt.uiLanguage === "zh-CN" ? "Noto Sans SC" : fontInter
+                                   : Qt.uiLanguage === "zh-CN" ? (hasNotoSansSC ? "Noto Sans SC" : "Microsoft YaHei UI")
+                                   : fontInter
     readonly property var axesDemiBold: ({ "wght": 600 })
     // 500: the design's .seek .peek time strip is `font: 500 11px/1 var(--f-mono)`.
     // Same reason as DemiBold - 600 lands on a thin instance, so the axis is set

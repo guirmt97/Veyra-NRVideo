@@ -25,6 +25,14 @@
 - 预览：`--page min` 打开专业页；首页带文件启动进入专业页并播放；页签为首页 / 专业模式 / 导出 / 设置；日志无 QML 错误。
 - 去掉极简后「专业模式」没有对照，用户选定外文名 Studio：`i18n/catalog.json` 7 条含该页名称的条目在 en/ja/ko/es/fr/de/pt-BR/ru 共 56 处改为 Studio / スタジオ / 스튜디오 / Estudio / Studio / Studio / Estúdio / Студия，同时重写其中机翻不通的法、德、葡、西句子。中文源文（专业模式）与繁中未改。2.1.9 预览的 exe 内置旧翻译表，看不到此改名，需构建后确认。
 
+### 同日第四轮：fork 云端构建与实测
+
+- fork `guirmt97/Veyra-NRVideo` 分支 `improved-ui`。上游 `windows-build.yml` 对 v2.2.1（b9cc86aa）的三次运行都在 `VfgBackend.cpp(688)` C2065 失败：无 CUDA 头文件时 `capture()` 桩引用旧参数名 `comparePrevious`，改为 `mode`。扫描全部 `(void)name;` 桩未发现同类问题。构建 46047232849 通过（FFmpeg 走缓存，应用编译约 6 分钟），产物 87 MiB，SHA-256 与 build provenance attestation 核验通过。
+- 实测该包：缺 `libcrypto-3-x64.dll` 无法启动（0xC0000135）。CI 链接的是 runner 预装的共享 OpenSSL，打包未复制。工作流改为按 `CMakeCache.txt` 的 `OPENSSL_CRYPTO_LIBRARY` 找到并复制该 DLL 与许可证，并新增打包检查：exe 与根目录/virtualcam 下每个 DLL 的导入都须在包内或系统目录，否则构建失败（本地对该包验证：缺 OpenSSL 时报错，补上后通过）。
+- 软件界面（RTSS 强制）下实测：第二轮的 `NoSubpixelAntialias` 应用字体无效，QML 文字仍为 ClearType（离轴色差 36–47）。改为灰度时在 Qt 启动前设置 `QT_QPA_PLATFORM=windows:fontengine=freetype`（用户已设则不覆盖；选 ClearType 时只清除本程序设过的值，避免重启继承）：同一页面同一显示器 34.0 → 0.6。日文、韩文字形完整；简中在未装 Noto Sans SC 时逐字回退导致同一行字重不一，`Theme.qml` 改为此时用 Microsoft YaHei UI，复测一致。
+- 设置导航宽度 220 → 240（`navWidth`），英文「Components and licenses」不再截断。
+- 实测截图改用 `PrintWindow` 后台截取、不抢焦点：此前前台截取会切到用户正在使用的其他窗口。
+
 ## 2026-11-23 2.2.1 正式发布
 
 - 应用和对应源码标签指向 `b9cc86aa`。正式包继续使用 `b111dec5` 已验收的产品构建。包与版本标签之间只有文档差异。核对从旧 GitHub main 新增的 2,216 个可达对象，未发现新增的运行库、模型、私有媒体或配置文件。

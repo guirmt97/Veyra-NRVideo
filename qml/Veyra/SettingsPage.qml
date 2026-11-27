@@ -58,6 +58,9 @@ VPage {
     ]
 
     // --- nav ---------------------------------------------------------------
+    // 240 (design: 220): Inter is wider than the CJK fallback the design was drawn
+    // with, and "Components and licenses" was cut off at 220 in English.
+    readonly property int navWidth: 240
     Rectangle {
         id: navCard
         anchors.left: parent.left
@@ -66,7 +69,7 @@ VPage {
         anchors.topMargin: 14
         anchors.bottom: parent.bottom
         anchors.bottomMargin: 14
-        width: 220
+        width: root.navWidth
         radius: Theme.rCard
         color: Theme.card
         border.width: 1
@@ -140,7 +143,7 @@ VPage {
     Rectangle {
         id: bodyCard
         anchors.left: parent.left
-        anchors.leftMargin: 14 + 220 + 10
+        anchors.leftMargin: 14 + root.navWidth + 10
         anchors.right: parent.right
         anchors.rightMargin: 14
         anchors.top: parent.top
