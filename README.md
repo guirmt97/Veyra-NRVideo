@@ -11,6 +11,29 @@
 >
 > Builds come from this fork's [Windows build workflow](../../actions/workflows/windows-build.yml). Like the upstream CI build, they leave out proprietary GPU runtimes (DLSS, XeSS and others). For the official app, use the upstream releases below. Licensed under the GPL-3.0, like the original; see [LICENSE](LICENSE) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). The full change log is in [docs/WORKLOG.md](docs/WORKLOG.md) (2026-11-27).
 
+<details open>
+<summary><strong>Fork screenshots</strong></summary>
+
+**Studio:** fixed title bar, video, enhancement settings and live stats on one page.
+
+![Studio page with the fixed title bar](docs/screenshots/studio.png)
+
+**Settings, before and after:** the drop-down capsule becomes a title bar, text uses Inter, hints have more contrast and startup music is off.
+
+![Settings page before and after](docs/screenshots/settings-before-after.png)
+
+**Text at 3× zoom:** ClearType's colored edges compared with grayscale smoothing.
+
+![Text rendering before and after](docs/screenshots/text-before-after.png)
+
+**Home**
+
+![Home page with the fixed title bar](docs/screenshots/home.png)
+
+<sub>Captured from a preview: this fork's interface files running in the Veyra 2.1.9 program with GPU interface drawing. The demo clip in the Studio shot is the project's own `assets/readme-demo.gif`, a recording of the original app.</sub>
+
+</details>
+
 > [!WARNING]
 > **Veyra 防骗公告 / Download security alert**
 >
