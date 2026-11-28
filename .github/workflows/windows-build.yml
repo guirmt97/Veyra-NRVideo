@@ -188,7 +188,13 @@ jobs:
             -DVEYRA_LIBDOVI_ROOT=C:/dovi `
             "-DVEYRA_DISPLAY_VERSION=$env:VEYRA_DISPLAY" `
             "-DVEYRA_UPDATE_REPOSITORY=$env:GITHUB_REPOSITORY" `
+            "-DVEYRA_CUDA_DRIVER_INCLUDE_DIR=$((Resolve-Path third_party_local/nvidia/cuda-driver-headers).Path -replace '\\', '/')" `
             "-DCMAKE_PREFIX_PATH=$env:QT_ROOT_DIR"
+          # Native NVIDIA VFG is a compile-time switch. A build without it still links
+          # and only shows VFG as "this package lacks the runtime components".
+          if (-not (Select-String -LiteralPath C:\b\build.ninja -SimpleMatch 'VEYRA_HAVE_CUDA_DRIVER_HEADERS' -Quiet)) {
+            throw 'VEYRA_HAVE_CUDA_DRIVER_HEADERS is not defined: NVIDIA VFG would be compiled out'
+          }
 
       - name: Build veyra_qml_ui, virtual camera and shaders
         run: |
@@ -341,7 +347,7 @@ jobs:
           - Upstream changes in this version: https://github.com/Likely7/Veyra-NRVideo/releases/tag/v$base
           - Interface changes: see the README of this fork.
 
-          **Install:** extract the ZIP and run \`veyra_qml_ui.exe\`. Like every CI build, this package has no proprietary GPU runtimes (DLSS, XeSS, RTX Video): copy the \`runtime\` folder from an official Veyra package into it.
+          **Install:** extract the ZIP and run \`veyra_qml_ui.exe\`. Like every CI build, this package has no proprietary GPU runtimes (DLSS, XeSS, FSR, RTX Video, VFG): from an official Veyra package, copy the \`runtime\` folder (DLSS, RTX Video, VFG) and the \`runtime_local/amd\` and \`runtime_local/intel\` folders (FSR, XeSS) into it.
           **Update an existing install:** run \`Update Veyra.cmd\` in its folder; settings (\`runtime_local\`), \`runtime\` and \`media\` are kept.
           **Verify:** \`gh attestation verify <zip> -R $REPO\`
           EOF

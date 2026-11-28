@@ -73,6 +73,20 @@ foreach ($h in $nvofSha256.Keys) {
     if ($got -ne $nvofSha256[$h]) { throw "$h SHA-256 $got does not match $($nvofSha256[$h])" }
 }
 
+# CUDA driver API declarations (VEYRA_CUDA_DRIVER_INCLUDE_DIR). Without them CMake
+# leaves out native NVIDIA VFG and the Video Effects RTX Video SR tiers, and the
+# program reports them as missing runtime components whatever is in runtime/.
+# The Optical Flow SDK carries this header with its FRUC sample (docs/HISTORY.md, section
+# on enabling VFG). It is only compiled against: the package does not contain it, and
+# the CUDA runtime itself comes from the NVIDIA driver.
+$cudaSha256 = 'b135cd01b9b54a1a7008159a9f6ea6faeade287b818f3fe83299a455e0d74a55'
+$cudaHeader = Join-Path $src['mbucchia/Optical-Flow-SDK'] 'NvOFFRUC/NvOFFRUCSample/cudart_header/cuda.h'
+$got = (Get-FileHash -Algorithm SHA256 -LiteralPath $cudaHeader).Hash.ToLowerInvariant()
+if ($got -ne $cudaSha256) { throw "cuda.h SHA-256 $got does not match $cudaSha256" }
+$cudaDir = Join-Path $tpl 'nvidia/cuda-driver-headers'
+New-Item -ItemType Directory -Force -Path $cudaDir | Out-Null
+Copy-Item -LiteralPath $cudaHeader -Destination $cudaDir
+
 $manifest = [ordered]@{ sdks = @($pins | ForEach-Object { [ordered]@{ name = $_.Name; repo = $_.Repo; commit = $_.Commit } }) }
 $manifest | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $ManifestOut -Encoding utf8
 "DOVI_SOURCE=$($src['quietvoid/dovi_tool'])" >> $env:GITHUB_ENV
