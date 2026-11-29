@@ -305,6 +305,11 @@ VPage {
             readonly property real titleAndFormatSpace: width - 68 - spacing * (formatTag.visible ? 2 : 1)
                 - loadingSpace - (outputTag.visible ? outputTag.implicitWidth + spacing : 0)
             readonly property real formatLimit: Math.max(40, titleAndFormatSpace - 32)
+            // Not loading: the format tag gets what the source button (at least
+            // 140 px) and the output tag leave, and elides past it. The row used to
+            // run under the 列表 / 节点 switch with a long capture format.
+            readonly property real formatRoom: Math.max(40, width - 140 - spacing
+                - (outputTag.visible ? outputTag.implicitWidth + spacing : 0))
 
             // pages-pro.js data-srcbtn: what is playing, with a chevron for the menu.
             VButton {
@@ -317,7 +322,7 @@ VPage {
                 maxTextWidth: sourceLoading.visible
                     ? Math.max(32, Math.min(260, sourceInfo.titleAndFormatSpace
                         - (formatTag.visible ? Math.min(formatTag.implicitWidth, sourceInfo.formatLimit) : 0)))
-                    : Math.max(64, Math.min(260, sourceInfo.width - formatTag.implicitWidth
+                    : Math.max(64, Math.min(260, sourceInfo.width - Math.min(formatTag.implicitWidth, sourceInfo.formatRoom)
                                            - (outputTag.visible ? outputTag.implicitWidth + 8 : 0) - 74))
                 trailingIcon: "down"
                 onClicked: sourceMenu.openAt(this, "down")
@@ -328,8 +333,8 @@ VPage {
                 objectName: "pro-format-tag"
                 text: veyra.sourceFormatText.length > 0 ? veyra.sourceFormatText : qsTr("未打开")
                 visible: veyra.openingSource !== true || veyra.sourceFormatText.length > 0
-                Layout.maximumWidth: sourceLoading.visible ? sourceInfo.formatLimit : Infinity
-                elideText: sourceLoading.visible
+                Layout.maximumWidth: sourceLoading.visible ? sourceInfo.formatLimit : sourceInfo.formatRoom
+                elideText: true
                 ToolTip.visible: formatHover.hovered && width < implicitWidth
                 ToolTip.text: text
                 HoverHandler { id: formatHover }
@@ -391,9 +396,11 @@ VPage {
             VTag {
                 id: outputTag
                 objectName: "pro-output-summary"
+                // Only when it fits beside a whole format tag and a usable source button.
                 visible: veyra.outputSummary.length > 0
-                    && (!sourceLoading.visible || sourceInfo.width >= 100 + sourceInfo.spacing * 4
-                        + sourceLoading.implicitWidth + formatTag.implicitWidth + implicitWidth)
+                    && (sourceLoading.visible
+                        ? sourceInfo.width >= 100 + sourceInfo.spacing * 4 + sourceLoading.implicitWidth + formatTag.implicitWidth + implicitWidth
+                        : sourceInfo.width >= 140 + sourceInfo.spacing * 3 + formatTag.implicitWidth + implicitWidth)
                 text: qsTr("输出 ") + veyra.outputSummary.replace("x", "×")
             }
             Item { Layout.fillWidth: true }

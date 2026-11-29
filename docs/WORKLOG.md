@@ -1,5 +1,12 @@
 # 当前工作日志
 
+## 2026-11-28 全屏控制条贴边、专业页标题行、采集格式标签
+
+- 全屏：播放胶囊改为贴屏幕下边缘的全宽平条（`FullscreenBar` 高 76，`CineBar.docked` 直角、仅顶部细线）；顶部胶囊 TopDock 在全屏不再显示，改由固定标题栏 `TitleBar` 滑入画面上方（`videoCover` 挖空视频窗口），与播放条一起随鼠标移动出现、1.6 s 后隐藏；播放条被隐藏或快速面板打开时只在鼠标到顶边时出现。标题栏新增「显示 / 隐藏播放条」眼睛按钮（原在胶囊里），相关两条提示的外文改指标题栏（`catalog-fork.json`）。全屏的首页 / 设置直接显示标题栏并让页面下移。
+- 专业页标题行：采集格式很长时来源行越过「列表 / 节点」切换，「输出 W×H」压在其下。格式标签按剩余宽度省略，输出标签放不下时隐藏。
+- 采集格式标签（`sourceFormatText`）原取驱动标签最后一个「·」字段，带「[format N]」，在范围候选时是未翻译的「范围候选（连接时验证）」。改为直接用像素格式名（YUY2 等），未知 GUID 不显示；另补该片段的独立译文。
+- 验证：把 QML 套到 2.2.1-ui.3 安装副本 `C:/VeyraDev/preview-ui4`（私有 data-dir，英文），3440×1440 全屏播放 MP4 截图：标题栏与贴边播放条正常，日志无 QML 错误。C++ 改动未本地构建，待 CI；采集卡实机未测。
+
 ## 2026-11-27 界面字体 Inter 与配色微调（未构建）
 
 - 字体：随包附带 Inter 4.1 四个静态字重（Regular / Medium / SemiBold / Bold，SIL OFL 1.1），放在 `qml/Veyra/fonts/`，由 `Theme.qml` 的 FontLoader 加载。英、西、法、德、葡、俄界面改用 Inter；简中仍为 Noto Sans SC，繁中、日、韩仍用各自的 Windows UI 字体。`Theme.fontMono`（Consolas）改名 `Theme.fontNum`，所有读数（FPS、帧时间、时间码等 48 处）改用 Inter 并加 `font.features: Theme.numFeatures`（tnum 等宽数字）。诊断报告保持等宽，用新的 `Theme.fontCode`（Consolas）。来源、压缩包与逐文件 SHA256 见 [THIRD_PARTY_NOTICES](../THIRD_PARTY_NOTICES.md)。

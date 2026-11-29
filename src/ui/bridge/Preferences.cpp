@@ -790,11 +790,15 @@ QString QmlPlayerBridge::sourceFormatText() const {
     if (rate.isEmpty()) return {};
     parts << rate;
     if (sourceKind() == QLatin1String("capture")) {
+        // The pixel format by itself ("YUY2"). The label's last "·" field is not it:
+        // it is a driver note or tier with the raw "[format N]" tag, and the range
+        // note ("范围候选（连接时验证）") had no translation in that position, so the
+        // header showed Chinese. An unknown subtype's name is a whole GUID
+        // ("未知格式 {…}") and is left out.
         for (const auto& f : impl_->captureFormatList)
             if (f.key == impl_->captureFormatKey) {
-                const QString label = uiText(f.label);
-                const int dot = label.lastIndexOf(QString::fromUtf8("·"));
-                if (dot >= 0) parts << label.mid(dot + 1).trimmed();
+                const QString pixel = QString::fromStdWString(f.pixel).trimmed();
+                if (!pixel.isEmpty() && !pixel.contains(QLatin1Char('{'))) parts << pixel;
                 break;
             }
     }

@@ -275,6 +275,45 @@
    "de": "Untertitelfarbe auswählen",
    "pt-BR": "Escolher cor da legenda",
    "ru": "Выбрать цвет субтитров"
+  },
+  {
+   "zh": "范围候选（连接时验证）",
+   "src": "src/source/CaptureCardSource.cpp",
+   "zh-TW": "範圍候選（連線時驗證）",
+   "en": "Range candidate (verified on connection)",
+   "ja": "範囲内の候補（接続時に検証）",
+   "ko": "범위 후보(연결 시 확인)",
+   "es": "Candidato de rango (se verifica al conectar)",
+   "fr": "Candidat de plage (vérifié à la connexion)",
+   "de": "Bereichskandidat (wird beim Verbinden geprüft)",
+   "pt-BR": "Candidato de intervalo (verificado na conexão)",
+   "ru": "Кандидат из диапазона (проверяется при подключении)"
+  },
+  {
+   "zh": "播放条已隐藏 · 鼠标移到顶部，点胶囊里的眼睛可重新打开",
+   "src": "qml/Main.qml",
+   "zh-TW": "播放條已隱藏 · 滑鼠移到頂部，點標題列裡的眼睛可重新開啟",
+   "en": "Playback bar hidden · move the pointer to the top and click the eye in the title bar to bring it back",
+   "ja": "再生バーを非表示にしました · マウスを上端に移動し、タイトルバーの目のアイコンで再表示できます",
+   "ko": "재생 막대 숨김 · 포인터를 위로 옮긴 뒤 제목 표시줄의 눈 아이콘으로 다시 표시할 수 있습니다.",
+   "es": "Barra de reproducción oculta · lleva el puntero arriba y haz clic en el ojo de la barra de título para recuperarla",
+   "fr": "Barre de lecture masquée · placez le pointeur en haut et cliquez sur l’œil de la barre de titre pour la faire revenir",
+   "de": "Wiedergabeleiste ausgeblendet · Zeiger nach oben bewegen und auf das Auge in der Titelleiste klicken, um sie zurückzuholen",
+   "pt-BR": "Barra de reprodução oculta · leve o ponteiro ao topo e clique no olho da barra de título para trazê-la de volta",
+   "ru": "Панель воспроизведения скрыта · наведите указатель наверх и нажмите на глаз в заголовке окна, чтобы вернуть её"
+  },
+  {
+   "zh": "隐藏播放条（顶部胶囊里可重新打开）",
+   "src": "qml/CineBar.qml",
+   "zh-TW": "隱藏播放條（頂部標題列裡可重新開啟）",
+   "en": "Hide the playback bar (show it again from the title bar at the top)",
+   "ja": "再生バーを非表示（上部のタイトルバーから再表示できます）",
+   "ko": "재생 막대 숨기기 (위쪽 제목 표시줄에서 다시 표시)",
+   "es": "Ocultar la barra de reproducción (se vuelve a mostrar desde la barra de título superior)",
+   "fr": "Masquer la barre de lecture (réaffichable depuis la barre de titre en haut)",
+   "de": "Wiedergabeleiste ausblenden (über die Titelleiste oben wieder einblenden)",
+   "pt-BR": "Ocultar a barra de reprodução (mostre de novo pela barra de título no topo)",
+   "ru": "Скрыть панель воспроизведения (вернуть можно из заголовка окна вверху)"
   }
  ]
 }

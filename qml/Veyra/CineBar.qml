@@ -23,6 +23,9 @@ Rectangle {
     signal requestPlaylist()
     // Set on the fullscreen bar: shows the lock button.
     property bool fullscreen: false
+    // Fullscreen (2026-11-28): a flat bar on the screen's bottom edge, styled like
+    // the title bar: square corners and a hairline on top only.
+    property bool docked: false
     // Set by FullscreenBar so upward menus stop above the playback pill.
     property real menuBottomLimit: -1
     // Any popover needs the owner window's full mask, not just the preset menu.
@@ -50,10 +53,18 @@ Rectangle {
         onActiveChanged: if (active) bar.requestMove()
     }
     implicitHeight: 92
-    radius: 30
-    color: Theme.shade(22, 22, 26, 0.86)
-    border.width: 1
+    radius: docked ? 0 : 30
+    color: docked ? Theme.shade(16, 16, 20, 0.92) : Theme.shade(22, 22, 26, 0.86)
+    border.width: docked ? 0 : 1
     border.color: Qt.rgba(1, 1, 1, 0.1)
+    Rectangle {
+        visible: bar.docked
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: parent.top
+        height: 1
+        color: Theme.stroke
+    }
 
     RowLayout {
         anchors.fill: parent

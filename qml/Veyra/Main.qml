@@ -57,10 +57,11 @@ Window {
     readonly property var test: typeof vyTest !== "undefined" ? vyTest : ({})
     readonly property real testAspect: test.aspect !== undefined ? test.aspect : 0
     readonly property bool cinema: page === "min"
-    // The fixed title bar (TitleBar.qml) on the windowed pages. 极简 keeps the
-    // window equal to the picture and fullscreen is picture only, so both keep the
-    // drop-down capsule (TopDock) instead. Pages and the video window start below it.
-    readonly property bool titleBarShown: !fullscreen && !cinema
+    // The fixed title bar (TitleBar.qml) on the windowed pages, and on 首页 / 设置 in
+    // fullscreen, where there is no picture. Pages and the video window start below
+    // it. Over a fullscreen picture the same bar slides in with the playback bar
+    // instead (fullTitleShown); 极简 (unreachable) keeps the old capsule.
+    readonly property bool titleBarShown: !cinema && (!fullscreen || page === "home" || page === "set")
     readonly property int titleBarOffset: titleBarShown ? Theme.titleBarHeight : 0
     // Maximized behaves like fullscreen for geometry: the screen owns the size,
     // so the cinema aspect rule must not fight the window manager.
@@ -413,26 +414,46 @@ Window {
     }
 
     // The fixed title bar on the windowed pages (TitleBar.qml).
+    // Fullscreen over the picture: in with the playback bar (pointer movement), or
+    // alone when the pointer reaches the top edge (the bar hidden for games, or
+    // locked out by the quick panel); out with it after 1.6 s.
+    property bool fullTopHover: false
+    readonly property bool fullTitleShown: fullscreen && !titleBarShown && !fullLocked && !onboardingActive
+        && (fullTopHover || titleBar.hovered || (fullControls && !pillHidden && !quickPanelShown))
     TitleBar {
         id: titleBar
-        anchors.top: parent.top
         anchors.left: parent.left
         anchors.right: parent.right
-        visible: root.titleBarShown
+        height: Theme.titleBarHeight
+        readonly property bool overPicture: !root.titleBarShown
+        y: root.titleBarShown || root.fullTitleShown ? 0 : -height
+        Behavior on y {
+            enabled: titleBar.overPicture
+            NumberAnimation { duration: Theme.d(220); easing.type: Easing.OutCubic }
+        }
+        visible: root.titleBarShown || (root.fullscreen && y > -height)
+        videoCover: overPicture
         currentPage: root.page === "node" ? "pro" : root.page
-        maximized: root.maximized
-        onRequestPage: p => root.goPage(p)
+        maximized: root.maximized || root.fullscreen
+        // As on the capsule: another page leaves fullscreen first.
+        onRequestPage: p => {
+            if (root.fullscreen && root.goPageTarget(p) !== root.page) root.toggleFullscreen()
+            root.goPage(p)
+        }
         onRequestMinimize: root.showMinimized()
         onRequestMaximize: root.toggleMaximized()
         onRequestClose: root.close()
         onRequestMove: if (!root.fullscreen) root.startSystemMove()
+        pillToggleVisible: veyra.hasSource && root.fullscreen && overPicture
+        pillHidden: root.pillHidden
+        onRequestTogglePill: root.setPillHidden(!root.pillHidden)
     }
 
-    // The dock floats above 极简 and fullscreen and retracts on its own; the
-    // other pages use the title bar.
+    // The old drop-down capsule, kept for 极简 only (unreachable since 2026-11-27);
+    // fullscreen uses the title bar above (2026-11-28).
     TopDock {
         id: dock
-        visible: !root.titleBarShown
+        visible: !root.titleBarShown && !root.fullscreen
         anchors.horizontalCenter: parent.horizontalCenter
         // The node page is the professional mode's node view.
         currentPage: root.page === "node" ? "pro" : root.page
@@ -547,6 +568,7 @@ Window {
     onFullscreenChanged: {
         veyra.setPresentationFullscreen(fullscreen)
         fullTarget = fullscreen
+        fullTopHover = false
         if (!fullscreen) {
             fullLocked = false
             closeQuickPanel()
@@ -585,7 +607,7 @@ Window {
     // Also consumed by the native video HWND: a QML cursor alone cannot hide
     // the class cursor of the foreign child window under a stationary pointer.
     readonly property bool fullscreenCursorHidden: fullscreen && (!fullControls || fullLocked)
-        && !quickPanelShown && dialogs.dialog === ""
+        && !quickPanelShown && dialogs.dialog === "" && !fullTitleShown
     function pointerActivity() {
         if (!fullscreen || fullLocked || root.test.fullBar === "hidden") return
         if (root.test.fullDebug === true) veyra.logUi("ui-fullscreen-debug", "pointer activity")
@@ -597,7 +619,7 @@ Window {
         interval: 1600
         onTriggered: {
             if (!root.fullscreen || !root.fullControls) return
-            if (fullBar.hovered || fullBar.menuOpen || fullBar.interacting || root.test.fullBar === "shown") { restart(); return }
+            if (fullBar.hovered || fullBar.menuOpen || fullBar.interacting || titleBar.hovered || root.test.fullBar === "shown") { restart(); return }
             root.fullControls = false
             veyra.logUi("ui-fullscreen", "controls hidden; video and subtitles only")
         }
@@ -616,12 +638,11 @@ Window {
             if (Math.abs(p.x - last.x) < 1 && Math.abs(p.y - last.y) < 1) return
             last = p
             root.pointerActivity()
-            // Fullscreen: the top edge brings the dock down (极简 / 专业 switch in
-            // place). Its own 12px hot zone sits under the native picture, where
-            // hover is not always delivered, so the window-wide handler helps it.
+            // Fullscreen: the top edge brings the title bar down on its own, even
+            // with the playback bar hidden; it goes once the pointer leaves it.
             if (root.fullscreen && !root.fullLocked) {
-                if (p.y <= 14) dock.open()
-                else if (p.y > 90 && dock.opened && !dock.pinned) dock.opened = false
+                if (p.y <= 14) root.fullTopHover = true
+                else if (p.y > Theme.titleBarHeight + 50) root.fullTopHover = false
             }
         }
     }
@@ -828,7 +849,7 @@ Window {
     }
     function toggleLock() {
         fullLocked = !fullLocked
-        if (fullLocked) dock.opened = false
+        if (fullLocked) { dock.opened = false; fullTopHover = false }
         else { fullControls = true; fullHide.restart() }
         toast.show(fullLocked ? qsTr("已锁定全屏 · Ctrl+L 解锁，Esc 退出全屏") : qsTr("已解锁全屏"), false)
         veyra.logUi("ui-fullscreen", "locked=" + fullLocked + " shortcut=Ctrl+L")
@@ -900,7 +921,7 @@ Window {
         id: updateBanner
         z: 35
         anchors.top: parent.top
-        anchors.topMargin: 12 + root.titleBarOffset
+        anchors.topMargin: 12 + root.titleBarOffset + (root.fullTitleShown ? Theme.titleBarHeight : 0)
         anchors.horizontalCenter: parent.horizontalCenter
         width: Math.min(500, root.width - 32)
         onOpenRequested: {
@@ -924,7 +945,7 @@ Window {
         property bool on: false
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.top: parent.top
-        anchors.topMargin: 12 + root.titleBarOffset
+        anchors.topMargin: 12 + root.titleBarOffset + (root.fullTitleShown ? Theme.titleBarHeight : 0)
         // Over the picture: cut out of the video window.
         objectName: "videoCover"
         property real coverRadius: 9

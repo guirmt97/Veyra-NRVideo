@@ -2,10 +2,10 @@
 // windowed pages (首页 / 专业 / 节点 / 导出 / 设置), so page switching and the window
 // controls are always in view instead of floating over the content.
 //
-// Main.qml shows it when the window is not fullscreen and not on 极简: there the
-// window is the picture (cinema geometry) and the capsule still drops down over it.
-// The pages sit below the bar; Main.videoRect() moves the native video window by
-// the same height.
+// Main.qml shows it on the windowed pages, where the pages sit below the bar and
+// Main.videoRect() moves the native video window by the same height. In fullscreen
+// it slides in over the picture with the playback bar (2026-11-28), replacing the
+// drop-down capsule.
 //
 // Layout: logo + name, labelled page tabs, a drag area (move / double-click to
 // maximize, like a Windows caption), the engine lamp, then Windows-style
@@ -27,6 +27,16 @@ Rectangle {
     signal requestMaximize()
     signal requestClose()
     signal requestMove()
+    // Fullscreen (2026-11-28): the bar slides in over the picture instead of the old
+    // capsule. Main.qml sets videoCover then, so the native video window leaves a
+    // hole for it (main.cpp collectCovers reads this property).
+    property bool videoCover: false
+    readonly property bool hovered: barHover.hovered
+    // The eye that brings the hidden playback bar back (was on the capsule).
+    property bool pillToggleVisible: false
+    property bool pillHidden: false
+    signal requestTogglePill()
+    HoverHandler { id: barHover }
 
     // Same pages, order and labels as the capsule (TopDock.items), plus 首页.
     readonly property var items: [
@@ -150,6 +160,32 @@ Rectangle {
 
         // Drag area.
         Item { Layout.fillWidth: true; Layout.fillHeight: true }
+
+        Item {
+            objectName: "titlebar-pill-toggle"
+            visible: barRoot.pillToggleVisible
+            implicitWidth: 40
+            Layout.fillHeight: true
+            Rectangle {
+                anchors.fill: parent
+                anchors.topMargin: 6
+                anchors.bottomMargin: 6
+                radius: 8
+                color: pillHover.hovered ? Qt.rgba(1, 1, 1, 0.06) : "transparent"
+                Behavior on color { ColorAnimation { duration: Theme.d(Theme.durFast) } }
+            }
+            VIcon {
+                anchors.centerIn: parent
+                name: barRoot.pillHidden ? "eye" : "eyeoff"
+                size: 15
+                color: pillHover.hovered ? Theme.t1 : Theme.t2
+            }
+            HoverHandler { id: pillHover; cursorShape: Qt.PointingHandCursor }
+            TapHandler { onTapped: barRoot.requestTogglePill() }
+            ToolTip.visible: pillHover.hovered
+            ToolTip.delay: 400
+            ToolTip.text: barRoot.pillHidden ? qsTr("显示播放条") : qsTr("隐藏播放条")
+        }
 
         // The engine-running lamp, lit only when the engine reports running.
         Item {
