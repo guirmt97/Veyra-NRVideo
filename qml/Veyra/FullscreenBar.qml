@@ -25,6 +25,10 @@ Window {
     signal requestMove()
     signal requestHide()
     signal requestPlaylist()
+    property int rightInset: 0
+    property bool controllerPanelAvailable: false
+    property bool controllerPanelOpen: false
+    signal requestControllerPanel()
     // Pointer movement over the bar keeps the controls up (the main window cannot
     // see it here).
     signal activity()
@@ -35,7 +39,7 @@ Window {
     // G3.2 (D1): the same window carries the cinema pill in windowed 极简 mode, where
     // it straddles the picture's bottom edge: its top is pillTop (owner-relative),
     // half over the native video window and half below it. In fullscreen it is a
-    // flat bar along the screen's bottom edge (2026-11-28).
+    // flat bar along the screen's bottom edge (fork, 2026-11-28).
     property bool cinema: false
     property real pillTop: 0
 
@@ -63,19 +67,24 @@ Window {
 
     // Room for the pill plus the preset menu above it (VMenu is at most 420 tall).
     readonly property int menuRoom: 440
-    // Fullscreen (2026-11-28): a flat bar across the whole bottom edge, in the style
-    // of the title bar, instead of the floating pill. Cinema keeps the pill: at least
-    // 760 wide, as the transport needs the middle column; a portrait film's narrow
-    // window lets it reach past the picture's sides.
-    readonly property int barHeight: cinema ? 92 : 76
-    readonly property int barWidth: cinema ? Math.min(860, Math.max(760, owner.width - 48)) : owner.width
+    // At least 760: the transport needs the middle column. A portrait film's narrow
+    // window lets the pill reach past the picture's sides.
+    readonly property int workspaceWidth: owner.width - rightInset
+    readonly property bool wideTimeline: !cinema && veyra.timelineSeekable && workspaceWidth - 48 >= 760
+    // Fork (2026-11-28): fullscreen is a flat bar across the whole workspace (the
+    // screen less the controller panel) on its bottom edge, in the style of the title
+    // bar, instead of a pill 24 px above it. The wide timeline runs along its bottom.
+    readonly property bool docked: !cinema
+    readonly property int barHeight: cinema ? 92 : wideTimeline ? 84 : 76
+    readonly property int barWidth: docked ? workspaceWidth
+        : wideTimeline ? workspaceWidth - 48
+        : Math.min(860, Math.max(rightInset > 0 ? 1 : 760, workspaceWidth - 48))
     width: barWidth
     height: barHeight + menuRoom
-    // Fullscreen: on the screen's bottom edge, full width; cinema: centred, .cine-bar
-    // top = --pic-h - 46, kept on the owner's screen.
+    // Centred in the workspace (docked: it is the workspace); cinema: .cine-bar top =
+    // --pic-h - 46. Kept on the owner's screen.
     x: {
-        if (!cinema) return owner.x
-        const cx = owner.x + Math.round((owner.width - width) / 2)
+        const cx = owner.x + Math.round((workspaceWidth - width) / 2)
         const s = owner.screen
         return s ? Math.max(s.virtualX, Math.min(cx, s.virtualX + s.width - width)) : cx
     }
@@ -129,7 +138,8 @@ Window {
         width: win.width
         height: win.barHeight
         fullscreen: !win.cinema
-        docked: !win.cinema
+        docked: win.docked
+        wideTimeline: win.wideTimeline
         menuBottomLimit: win.menuRoom - 16
         opacity: win.fade * win.enterOpacity
         // Fullscreen: slides up from the screen edge with the fade.
@@ -142,6 +152,9 @@ Window {
         onRequestMove: win.requestMove()
         onRequestHide: win.requestHide()
         onRequestPlaylist: win.requestPlaylist()
+        controllerPanelAvailable: win.controllerPanelAvailable
+        controllerPanelOpen: win.controllerPanelOpen
+        onRequestControllerPanel: win.requestControllerPanel()
         HoverHandler {
             // Real movement only: hover repeats while the bar animates.
             property point last: Qt.point(-1, -1)

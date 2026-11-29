@@ -36,6 +36,10 @@ Rectangle {
     property bool pillToggleVisible: false
     property bool pillHidden: false
     signal requestTogglePill()
+    // The controller-mapping panel (upstream 2.2.2 put its button on the capsule).
+    property bool controllerPanelAvailable: false
+    property bool controllerPanelOpen: false
+    signal requestControllerPanel()
     HoverHandler { id: barHover }
 
     // Same pages, order and labels as the capsule (TopDock.items), plus 首页.
@@ -160,6 +164,18 @@ Rectangle {
 
         // Drag area.
         Item { Layout.fillWidth: true; Layout.fillHeight: true }
+
+        ControllerPanelButton {
+            objectName: "controller-panel-titlebar"
+            visible: barRoot.controllerPanelAvailable
+            Layout.alignment: Qt.AlignVCenter
+            Layout.rightMargin: 4
+            icon: true
+            iconName: "gamepad"
+            ghost: !barRoot.controllerPanelOpen
+            tip: qsTr("手柄映射")
+            onClicked: barRoot.requestControllerPanel()
+        }
 
         Item {
             objectName: "titlebar-pill-toggle"
