@@ -247,9 +247,15 @@ jobs:
           } finally {
             $env:PATH = $savedPath
           }
+          # The official 2.2.2 package ships neither DLL. Upstream's check throws when
+          # windeployqt still deploys them, which fails every upstream CI run since
+          # 2.2.2 (run 46129318033); this fork removes them instead, as the official
+          # package does.
           foreach ($forbidden in 'dxcompiler.dll', 'dxil.dll') {
-            if (Test-Path -LiteralPath (Join-Path $stage $forbidden)) {
-              throw "Forbidden third-party/compiler DLL deployed into CI stage: $forbidden"
+            $path = Join-Path $stage $forbidden
+            if (Test-Path -LiteralPath $path) {
+              Remove-Item -LiteralPath $path -Force
+              Write-Host "Removed $forbidden deployed by windeployqt (not shipped in the official package)"
             }
           }
           $qmlModules = 'qml/QtCore/qmldir', 'qml/QtCore/qtqmlcoreplugin.dll',
