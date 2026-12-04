@@ -81,7 +81,7 @@ Rectangle {
                 anchors.topMargin: 6
                 anchors.bottomMargin: 6
                 radius: 8
-                color: brandHover.hovered ? Qt.rgba(1, 1, 1, 0.06) : "transparent"
+                color: brandHover.hovered ? Theme.tint(0.06) : "transparent"
                 Behavior on color { ColorAnimation { duration: Theme.d(Theme.durFast) } }
             }
             Row {
@@ -124,7 +124,7 @@ Rectangle {
                     anchors.topMargin: 6
                     anchors.bottomMargin: 6
                     radius: 8
-                    color: tab.current ? Theme.card3 : tabHover.hovered ? Qt.rgba(1, 1, 1, 0.05) : "transparent"
+                    color: tab.current ? Theme.card3 : tabHover.hovered ? Theme.tint(0.05) : "transparent"
                     border.width: tab.current ? 1 : 0
                     border.color: Theme.stroke2
                     Behavior on color { ColorAnimation { duration: Theme.d(Theme.durFast) } }
@@ -187,7 +187,7 @@ Rectangle {
                 anchors.topMargin: 6
                 anchors.bottomMargin: 6
                 radius: 8
-                color: pillHover.hovered ? Qt.rgba(1, 1, 1, 0.06) : "transparent"
+                color: pillHover.hovered ? Theme.tint(0.06) : "transparent"
                 Behavior on color { ColorAnimation { duration: Theme.d(Theme.durFast) } }
             }
             VIcon {
@@ -227,7 +227,7 @@ Rectangle {
                 objectName: "titlebar-window-" + modelData.id
                 Layout.fillHeight: true
                 implicitWidth: 46
-                color: whover.hovered ? (modelData.id === "close" ? "#C42B1C" : Qt.rgba(1, 1, 1, 0.07)) : "transparent"
+                color: whover.hovered ? (modelData.id === "close" ? "#C42B1C" : Theme.tint(0.07)) : "transparent"
                 Behavior on color { ColorAnimation { duration: Theme.d(Theme.durFast) } }
                 VIcon {
                     anchors.centerIn: parent
