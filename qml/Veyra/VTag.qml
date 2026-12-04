@@ -13,7 +13,7 @@ Rectangle {
          : kind === "acc" ? Theme.accentSoft
          : kind === "warn" ? Theme.warnSoft
          : kind === "ok" ? Theme.okSoft
-         : Qt.rgba(1, 1, 1, 0.07)
+         : Theme.tint(0.07)
     Text {
         id: tagText
         anchors.centerIn: parent

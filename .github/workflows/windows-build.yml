@@ -177,6 +177,12 @@ jobs:
           path: C:\vcache
           key: vcpkg-${{ env.VCPKG_COMMIT }}-${{ env.OVERLAY_HASH }}-v1
 
+      - name: Stage CUDA driver headers (native VFG and VFX SR)
+        run: |
+          # Headers only, from NVIDIA's PyPI wheel; without cuda.h both backends compile out.
+          python -m pip install --no-deps --only-binary=:all: --target C:\cuda-hdr nvidia-cuda-runtime-cu12==12.8.90
+          if (-not (Test-Path C:\cuda-hdr\nvidia\cuda_runtime\include\cuda.h)) { throw 'cuda.h missing' }
+
       - name: Configure (preset x64-release)
         run: |
           cmake --preset x64-release -B C:\b `
@@ -241,17 +247,20 @@ jobs:
           $savedPath = $env:PATH
           try {
             $env:PATH = "$env:QT_ROOT_DIR\bin;$env:SystemRoot\System32;$env:SystemRoot"
+            # Leave d3dcompiler_47 and DXC to System32: Qt's d3dcompiler_47 is 6.3.9600, without cs_5_1 (#436).
             & "$env:QT_ROOT_DIR\bin\windeployqt.exe" --release --qmldir qml --no-translations `
+              --no-system-d3d-compiler --no-system-dxc-compiler `
               --skip-plugin-types qmltooling,generic "$stage\veyra_qml_ui.exe"
             if ($LASTEXITCODE -ne 0) { throw "windeployqt failed with exit code $LASTEXITCODE" }
           } finally {
             $env:PATH = $savedPath
           }
-          # The official 2.2.2 package ships neither DLL. Upstream's check throws when
+          # The official package ships none of these. Upstream's check throws when
           # windeployqt still deploys them, which fails every upstream CI run since
           # 2.2.2 (run 46129318033); this fork removes them instead, as the official
-          # package does.
-          foreach ($forbidden in 'dxcompiler.dll', 'dxil.dll') {
+          # package does. d3dcompiler_47 (forbidden since 2.2.3) loads from System32,
+          # which AMF needs (src/gfx/AmfDx12Interop.h).
+          foreach ($forbidden in 'dxcompiler.dll', 'dxil.dll', 'd3dcompiler_47.dll') {
             $path = Join-Path $stage $forbidden
             if (Test-Path -LiteralPath $path) {
               Remove-Item -LiteralPath $path -Force
