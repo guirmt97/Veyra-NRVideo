@@ -58,7 +58,7 @@ $dest = Join-Path $VeyraRoot 'third_party_local/amd/FidelityFX-SDK/sdk'
 New-Item -ItemType Directory -Force (Join-Path $dest 'bin/ffx_sdk') | Out-Null
 foreach ($lib in 'ffx_opticalflow_x64.lib', 'ffx_backend_dx12_x64.lib') {
     $file = Get-ChildItem $libs -Filter $lib -ErrorAction SilentlyContinue | Select-Object -First 1
-    if (-not $file) { throw "$lib was not built (looked in $libs: $((Get-ChildItem $libs -ErrorAction SilentlyContinue).Name -join ', '))" }
+    if (-not $file) { throw "$lib was not built (looked in ${libs}: $((Get-ChildItem $libs -ErrorAction SilentlyContinue).Name -join ', '))" }
     Copy-Item $file.FullName (Join-Path $dest 'bin/ffx_sdk')
     # Static CRT, or the link fails with LNK2038 (step 3).
     $directives = (& dumpbin /nologo /directives $file.FullName) -join "`n"
