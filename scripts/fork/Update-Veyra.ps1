@@ -341,6 +341,7 @@ try {
     }
 } catch {
     Write-Log "Update failed: $($_.Exception.Message)" 'Red'
+    Write-Log ("  at " + (($_.ScriptStackTrace -split "`r?`n") -join ' <- '))
     if ($Unattended) { Show-Notification 'Veyra update failed' $_.Exception.Message }
     exit 1
 } finally {
