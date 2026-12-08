@@ -147,35 +147,62 @@ jobs:
           python scripts/ci/make-ffmpeg-overlay.py C:\v . C:\vcpkg-overlay
           $all = (Get-ChildItem C:\vcpkg-overlay -Recurse -File | Get-FileHash | ForEach-Object Hash) -join ''
           "OVERLAY_HASH=$([Convert]::ToHexString([Security.Cryptography.SHA256]::HashData([Text.Encoding]::UTF8.GetBytes($all))))" >> $env:GITHUB_ENV
+          # Xbox streaming: upstream's libjuice overlay (scripts/xbox/dependency-lock.json).
+          # Added after OVERLAY_HASH so the FFmpeg binaries cached under the old key stay usable;
+          # vcpkg's own ABI hashes keep each package's binaries apart.
+          Copy-Item scripts/xbox/vcpkg-overlay/* C:\vcpkg-overlay -Recurse -Force
 
       - name: Restore vcpkg binary cache
         id: vcpkg-cache
         uses: actions/cache/restore@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
         with:
           path: C:\vcache
-          key: vcpkg-${{ env.VCPKG_COMMIT }}-${{ env.OVERLAY_HASH }}-v1
+          # A unique key per run, restored by prefix: binaries built by a run are kept
+          # even when a later step of that run fails.
+          key: vcpkg-${{ env.VCPKG_COMMIT }}-${{ env.OVERLAY_HASH }}-v2-${{ github.run_id }}
+          restore-keys: |
+            vcpkg-${{ env.VCPKG_COMMIT }}-${{ env.OVERLAY_HASH }}-v2-
+            vcpkg-${{ env.VCPKG_COMMIT }}-${{ env.OVERLAY_HASH }}-
 
-      - name: Build FFmpeg 9.0.2 (slices256, deinterlace, D3D12VA reference pool), dav1d, zlib and libass
+      - name: Build FFmpeg 9.0.2 (slices256, deinterlace, D3D12VA reference pool), dav1d, zlib, libass and the streaming libraries
         env:
           VCPKG_BINARY_SOURCES: clear;files,C:\vcache,readwrite
           VCPKG_DISABLE_METRICS: '1'
         run: |
           New-Item -ItemType Directory -Force C:\vcache | Out-Null
           # --classic: vcpkg.json in the repo root would otherwise force manifest mode.
+          # x64-windows-static: the project links the static CRT (CMAKE_MSVC_RUNTIME_LIBRARY),
+          # like upstream's local trees for PS5 Remote Play, Moonlight and Xbox streaming
+          # (scripts/{remoteplay,moonlight,xbox}/dependency-lock.json).
           C:\v\vcpkg.exe install --classic --overlay-ports=C:\vcpkg-overlay --clean-after-build `
             'ffmpeg[core,avcodec,avformat,avfilter,swresample,swscale,dav1d,zlib]:x64-windows' `
-            'libass:x64-windows-static'
+            'libass:x64-windows-static' `
+            'openssl:x64-windows-static' 'opus:x64-windows-static' 'json-c:x64-windows-static' `
+            'libevent:x64-windows-static' 'miniupnpc:x64-windows-static' 'protobuf:x64-windows-static' `
+            'sdl3:x64-windows-static' 'libdatachannel[srtp,ws]:x64-windows-static' `
+            'nlohmann-json:x64-windows-static' 'webview2:x64-windows-static' 'pkgconf:x64-windows'
           $list = C:\v\vcpkg.exe list --classic
           $list | Set-Content -Encoding utf8 C:\vcpkg-list.txt
           $list | Write-Host
           if (-not ($list -match '^ffmpeg:x64-windows')) { throw 'ffmpeg not installed' }
 
       - name: Save vcpkg binary cache
-        if: steps.vcpkg-cache.outputs.cache-hit != 'true'
+        if: always() && steps.vcpkg-cache.outcome == 'success'
         uses: actions/cache/save@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
         with:
           path: C:\vcache
-          key: vcpkg-${{ env.VCPKG_COMMIT }}-${{ env.OVERLAY_HASH }}-v1
+          key: vcpkg-${{ env.VCPKG_COMMIT }}-${{ env.OVERLAY_HASH }}-v2-${{ github.run_id }}
+
+      - name: Stage RIFE/DirectML headers, moonlight-common-c and the patched chiaki-ng
+        run: |
+          # nanopb's generator (Chiaki's protocol buffers) needs the Python protobuf package
+          # and protoc on PATH, the one vcpkg built.
+          python -m pip install --disable-pip-version-check protobuf==6.33.4
+          $protoc = Get-ChildItem C:\v\installed -Recurse -Filter protoc.exe | Select-Object -First 1
+          if (-not $protoc) { throw 'protoc.exe not found in the vcpkg tree' }
+          $protoc.DirectoryName >> $env:GITHUB_PATH
+          "PROTOC_EXE=$($protoc.FullName -replace '\\', '/')" >> $env:GITHUB_ENV
+          scripts/ci/fetch-stream-deps.ps1 -VeyraRoot . -Out C:\deps
 
       - name: Stage CUDA driver headers (native VFG and VFX SR)
         run: |
@@ -195,16 +222,26 @@ jobs:
             "-DVEYRA_DISPLAY_VERSION=$env:VEYRA_DISPLAY" `
             "-DVEYRA_UPDATE_REPOSITORY=$env:GITHUB_REPOSITORY" `
             "-DVEYRA_CUDA_DRIVER_INCLUDE_DIR=$((Resolve-Path third_party_local/nvidia/cuda-driver-headers).Path -replace '\\', '/')" `
-            "-DCMAKE_PREFIX_PATH=$env:QT_ROOT_DIR"
-          # Native NVIDIA VFG is a compile-time switch. A build without it still links
-          # and only shows VFG as "this package lacks the runtime components".
-          if (-not (Select-String -LiteralPath C:\b\build.ninja -SimpleMatch 'VEYRA_HAVE_CUDA_DRIVER_HEADERS' -Quiet)) {
-            throw 'VEYRA_HAVE_CUDA_DRIVER_HEADERS is not defined: NVIDIA VFG would be compiled out'
+            -DVEYRA_ENABLE_REMOTEPLAY=ON -DVEYRA_ENABLE_MOONLIGHT=ON -DVEYRA_ENABLE_XBOX=ON `
+            "-DVEYRA_RP_CHIAKI_SOURCE_DIR=$env:VEYRA_RP_CHIAKI_SOURCE_DIR" `
+            "-DVEYRA_RP_CHIAKI_VERIFY_DIR=$env:VEYRA_RP_CHIAKI_VERIFY_DIR" `
+            "-DVEYRA_MOONLIGHT_SOURCE_DIR=$env:VEYRA_MOONLIGHT_SOURCE_DIR" `
+            "-DVEYRA_ORT_DML_ROOT=$env:VEYRA_ORT_DML_ROOT" `
+            "-DPROTOC=$env:PROTOC_EXE" "-DProtobuf_PROTOC_EXECUTABLE=$env:PROTOC_EXE" `
+            "-DPKG_CONFIG_EXECUTABLE=C:/v/installed/x64-windows/tools/pkgconf/pkgconf.exe" `
+            -DOPENSSL_USE_STATIC_LIBS=TRUE -DOPENSSL_ROOT_DIR=C:/v/installed/x64-windows-static `
+            "-DCMAKE_PREFIX_PATH=$env:QT_ROOT_DIR;C:/v/installed/x64-windows-static"
+          # Compile-time switches: a build without them still links and only shows the
+          # feature as unavailable. Check each one the official package has.
+          $ninja = Get-Content -Raw C:\b\build.ninja
+          foreach ($define in 'VEYRA_HAVE_CUDA_DRIVER_HEADERS', 'VEYRA_HAS_RIFE_DML', 'VEYRA_ENABLE_REMOTEPLAY=1',
+                              'VEYRA_ENABLE_MOONLIGHT=1', 'VEYRA_ENABLE_XBOX=1') {
+            if (-not $ninja.Contains($define)) { throw "$define is not defined: that feature would be compiled out" }
           }
 
-      - name: Build veyra_qml_ui, virtual camera and shaders
+      - name: Build veyra_qml_ui, frame analyzer, virtual camera and shaders
         run: |
-          cmake --build C:\b --parallel --target veyra_qml_ui veyra_virtualcam_components
+          cmake --build C:\b --parallel --target veyra_qml_ui veyra_frame_analyzer veyra_virtualcam_components
           $shaders = ninja -C C:\b -t targets all | ForEach-Object { ($_ -split ':')[0] } | Where-Object { $_ -match '^veyra_shader_' } | Sort-Object -Unique
           if ($shaders) { cmake --build C:\b --parallel --target @shaders }
 
@@ -215,6 +252,8 @@ jobs:
           $stage = "C:\out\$name"
           New-Item -ItemType Directory -Force $stage, "$stage\qml", "$stage\licenses" | Out-Null
           Copy-Item C:\b\veyra_qml_ui.exe $stage
+          # 性能诊断 runs it as a child process to write its report.
+          Copy-Item C:\b\veyra_frame_analyzer.exe $stage
           Copy-Item C:\b\qml\Veyra "$stage\qml\Veyra" -Recurse
           $shaderRoot = (Resolve-Path C:\b\shaders).Path
           Get-ChildItem $shaderRoot -Recurse -Filter *.dxil | ForEach-Object {
@@ -240,10 +279,15 @@ jobs:
           if ($sslInclude) { $sslRoot = Split-Path ($sslInclude -replace '/', '\') -Parent }
           elseif ($cryptoLib) { $lib = ($cryptoLib -split ';' | Where-Object { $_ -match 'crypto' } | Select-Object -First 1); $sslRoot = $lib.Substring(0, $lib.ToLowerInvariant().IndexOf('/lib/')) }
           else { throw 'OpenSSL include dir / crypto library not found in CMakeCache.txt' }
-          $cryptoDll = Get-ChildItem $sslRoot -Recurse -Filter 'libcrypto-3-x64.dll' -ErrorAction SilentlyContinue | Select-Object -First 1
-          if (-not $cryptoDll) { throw "libcrypto-3-x64.dll not found under $sslRoot" }
-          Copy-Item $cryptoDll.FullName $stage
-          Write-Host "OpenSSL: $($cryptoDll.FullName) (linked $cryptoLib)"
+          if ($sslRoot -match 'x64-windows-static') {
+            # vcpkg's static OpenSSL (also used by Chiaki and Moonlight), as in the official package: no DLL.
+            Write-Host "OpenSSL: static from $sslRoot (linked $cryptoLib)"
+          } else {
+            $cryptoDll = Get-ChildItem $sslRoot -Recurse -Filter 'libcrypto-3-x64.dll' -ErrorAction SilentlyContinue | Select-Object -First 1
+            if (-not $cryptoDll) { throw "libcrypto-3-x64.dll not found under $sslRoot" }
+            Copy-Item $cryptoDll.FullName $stage
+            Write-Host "OpenSSL: $($cryptoDll.FullName) (linked $cryptoLib)"
+          }
           $savedPath = $env:PATH
           try {
             $env:PATH = "$env:QT_ROOT_DIR\bin;$env:SystemRoot\System32;$env:SystemRoot"
@@ -294,8 +338,18 @@ jobs:
           Copy-Item C:\v\installed\x64-windows-static\share\libass\copyright "$stage\licenses\LIBASS-COPYRIGHT.txt"
           Copy-Item (Join-Path $env:DOVI_SOURCE 'LICENSE') "$stage\licenses\LIBDOVI-LICENSE.txt"
           $sslLicence = Get-ChildItem $sslRoot -File | Where-Object { $_.Name -match '^(license|licence|copying)(\.txt)?$' } | Select-Object -First 1
+          if (-not $sslLicence) { $sslLicence = Get-Item C:\v\installed\x64-windows-static\share\openssl\copyright -ErrorAction SilentlyContinue }
           if ($sslLicence) { Copy-Item $sslLicence.FullName "$stage\licenses\OPENSSL-LICENSE.txt" }
           else { Write-Warning "No OpenSSL licence file under $sslRoot; THIRD_PARTY_NOTICES.md covers OpenSSL (Apache-2.0)" }
+          # Streaming libraries linked statically (Remote Play, Moonlight, Xbox).
+          New-Item -ItemType Directory -Force "$stage\licenses\streaming" | Out-Null
+          foreach ($pkg in 'opus', 'json-c', 'libevent', 'miniupnpc', 'protobuf', 'sdl3', 'libdatachannel', 'libjuice', 'libsrtp', 'usrsctp', 'plog', 'nlohmann-json', 'webview2') {
+            $c = "C:\v\installed\x64-windows-static\share\$pkg\copyright"
+            if (Test-Path $c) { Copy-Item $c "$stage\licenses\streaming\$pkg.txt" }
+          }
+          Copy-Item "$env:VEYRA_RP_CHIAKI_SOURCE_DIR/COPYING" "$stage\licenses\streaming\chiaki-ng-COPYING.txt"
+          Copy-Item "$env:VEYRA_RP_CHIAKI_SOURCE_DIR/LICENSES" "$stage\licenses\streaming\chiaki-ng-LICENSES" -Recurse
+          Copy-Item "$env:VEYRA_MOONLIGHT_SOURCE_DIR/LICENSE.txt" "$stage\licenses\streaming\moonlight-common-c-LICENSE.txt" -ErrorAction SilentlyContinue
           # Every DLL the program and its libraries import must be in the package or be
           # part of Windows; a package that cannot start must not be published.
           $missing = @()
