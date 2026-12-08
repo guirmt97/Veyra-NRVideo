@@ -99,6 +99,39 @@ function Test-VeyraRunning {
         try { $_.Path -and $_.Path.StartsWith($app, [StringComparison]::OrdinalIgnoreCase) } catch { $false } }).Count -gt 0
 }
 
+function Move-LockedAside([string]$file) {
+    $aside = "$file.$([guid]::NewGuid().ToString('N').Substring(0, 8)).locked-old"
+    Rename-Item -LiteralPath $file -NewName (Split-Path $aside -Leaf) -Force
+    Write-Log "$file is in use by another program; moved aside as $(Split-Path $aside -Leaf)."
+}
+function Remove-Robust([string]$path) {
+    # Deletes a file or folder; files in use are renamed aside instead.
+    if (Test-Path -LiteralPath $path -PathType Container) {
+        Get-ChildItem -LiteralPath $path -Force | ForEach-Object { Remove-Robust $_.FullName }
+        try { Remove-Item -LiteralPath $path -Force -ErrorAction Stop } catch { }  # stays if a renamed file is left inside
+    } elseif (Test-Path -LiteralPath $path) {
+        if ($path -like '*.locked-old') { Remove-Item -LiteralPath $path -Force -ErrorAction SilentlyContinue; return }
+        try { Remove-Item -LiteralPath $path -Force -ErrorAction Stop } catch { Move-LockedAside $path }
+    }
+}
+function Copy-Robust([string]$from, [string]$to) {
+    if (Test-Path -LiteralPath $from -PathType Container) {
+        if (-not (Test-Path -LiteralPath $to)) { New-Item -ItemType Directory $to | Out-Null }
+        Get-ChildItem -LiteralPath $from -Force | ForEach-Object { Copy-Robust $_.FullName (Join-Path $to $_.Name) }
+    } else {
+        try { Copy-Item -LiteralPath $from $to -Force -ErrorAction Stop }
+        catch {
+            if (-not (Test-Path -LiteralPath $to)) { throw }
+            Move-LockedAside $to
+            Copy-Item -LiteralPath $from $to -Force
+        }
+    }
+}
+function Remove-LockedLeftovers {
+    Get-ChildItem $app -Recurse -Force -Filter *.locked-old -ErrorAction SilentlyContinue | Where-Object { $_.FullName -notmatch '\\(runtime|runtime_local|media|logs|\.previous)\\' } |
+        ForEach-Object { Remove-Item -LiteralPath $_.FullName -Force -ErrorAction SilentlyContinue }
+}
+
 function Get-RuntimeMarker {
     $marker = Join-Path $app 'runtime\OFFICIAL-RUNTIME.txt'
     if (Test-Path $marker) { return (Get-Content $marker -TotalCount 1).Trim() }
@@ -185,6 +218,7 @@ try {
     $installed = '0.0.0'
     if (Test-Path (Join-Path $app 'VERSION.txt')) { $installed = (Get-Content (Join-Path $app 'VERSION.txt') -Raw).Trim() }
     $state = Get-State
+    Remove-LockedLeftovers
 
     if (-not $Unattended) { Write-Host "Veyra in $app" }
     Write-Log "Installed version: $installed. Checking https://github.com/$repo/releases ..."
@@ -272,16 +306,19 @@ try {
         foreach ($name in $oldItems) {
             if ($keep -contains $name -or $newItems -contains $name -or $name -match '[\\/]|^\.\.?$') { continue }
             $path = Join-Path $app $name
-            if (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path -Recurse -Force; Write-Log "Removed $name (no longer in the package)." }
+            if (Test-Path -LiteralPath $path) { Remove-Robust $path; Write-Log "Removed $name (no longer in the package)." }
         }
 
-        # Folders are replaced as a whole so files removed upstream do not linger.
+        # Folders are emptied first so files removed upstream do not linger. A file
+        # another program has loaded (browsers load virtualcam\veyra-virtualcam64.dll
+        # while listing cameras) cannot be deleted or overwritten, but it can be
+        # renamed: it is moved aside as *.locked-old and deleted on a later run.
         foreach ($name in $newItems) {
             $dest = Join-Path $app $name
-            if (Test-Path -LiteralPath $dest -PathType Container) { Remove-Item -LiteralPath $dest -Recurse -Force }
+            if (Test-Path -LiteralPath $dest -PathType Container) { Remove-Robust $dest }
         }
         Get-ChildItem $source -Force | Where-Object { $keep -notcontains $_.Name } | ForEach-Object {
-            Copy-Item $_.FullName (Join-Path $app $_.Name) -Recurse -Force
+            Copy-Robust $_.FullName (Join-Path $app $_.Name)
         }
         Set-Content -LiteralPath $listFile -Value ($newItems -join "`r`n") -Encoding UTF8
         Write-Log "Updated to $latest. Settings, runtime and media folders were kept; the previous version is in .previous." 'Green'
