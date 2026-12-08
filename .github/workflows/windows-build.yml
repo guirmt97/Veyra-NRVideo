@@ -204,6 +204,9 @@ jobs:
           "PROTOC_EXE=$($protoc.FullName -replace '\\', '/')" >> $env:GITHUB_ENV
           scripts/ci/fetch-stream-deps.ps1 -VeyraRoot . -Out C:\deps
 
+      - name: Build AMD optical flow (FidelityFX SDK 1.1.4) and fetch VB-CABLE Pack46
+        run: scripts/ci/fetch-amd-of-vbcable.ps1 -VeyraRoot . -Work C:\ffx
+
       - name: Stage CUDA driver headers (native VFG and VFX SR)
         run: |
           # Headers only, from NVIDIA's PyPI wheel; without cuda.h both backends compile out.
@@ -227,6 +230,7 @@ jobs:
             "-DVEYRA_RP_CHIAKI_VERIFY_DIR=$env:VEYRA_RP_CHIAKI_VERIFY_DIR" `
             "-DVEYRA_MOONLIGHT_SOURCE_DIR=$env:VEYRA_MOONLIGHT_SOURCE_DIR" `
             "-DVEYRA_ORT_DML_ROOT=$env:VEYRA_ORT_DML_ROOT" `
+            "-DVEYRA_VB_CABLE_PACKAGE=$env:VEYRA_VB_CABLE_PACKAGE" `
             "-DPROTOC=$env:PROTOC_EXE" "-DProtobuf_PROTOC_EXECUTABLE=$env:PROTOC_EXE" `
             "-DPKG_CONFIG_EXECUTABLE=C:/v/installed/x64-windows/tools/pkgconf/pkgconf.exe" `
             -DOPENSSL_USE_STATIC_LIBS=TRUE -DOPENSSL_ROOT_DIR=C:/v/installed/x64-windows-static `
@@ -235,9 +239,11 @@ jobs:
           # feature as unavailable. Check each one the official package has.
           $ninja = Get-Content -Raw C:\b\build.ninja
           foreach ($define in 'VEYRA_HAVE_CUDA_DRIVER_HEADERS', 'VEYRA_HAS_RIFE_DML', 'VEYRA_ENABLE_REMOTEPLAY=1',
-                              'VEYRA_ENABLE_MOONLIGHT=1', 'VEYRA_ENABLE_XBOX=1') {
+                              'VEYRA_ENABLE_MOONLIGHT=1', 'VEYRA_ENABLE_XBOX=1', 'VEYRA_HAS_AMD_OF=1') {
             if (-not $ninja.Contains($define)) { throw "$define is not defined: that feature would be compiled out" }
           }
+          # The capture panel's optional virtual speaker installs the embedded VB-CABLE Pack46.
+          if (-not $ninja.Contains('veyra_optional_vb_cable')) { throw 'VB-CABLE Pack46 is not embedded' }
 
       - name: Build veyra_qml_ui, frame analyzer, virtual camera and shaders
         run: |
@@ -369,7 +375,7 @@ jobs:
             msvc = $env:VCToolsVersion; windowsSdk = $env:WindowsSDKVersion; qt = $env:QT_VERSION
             vcpkgCommit = $env:VCPKG_COMMIT; vcpkgPackages = (Get-Content C:\vcpkg-list.txt)
             sdks = (Get-Content C:\sdk-manifest.json -Raw | ConvertFrom-Json)
-            notIncluded = 'Proprietary GPU runtimes (runtime/, runtime_local/), BGM, VB-CABLE package'
+            notIncluded = 'Proprietary GPU runtimes (runtime/, runtime_local/), BGM, Blackmagic DeckLink support (SDK not redistributable)'
           } | ConvertTo-Json -Depth 6 | Set-Content -Encoding utf8 "$stage\BUILD-INFO.json"
           Compress-Archive -Path $stage -DestinationPath "C:\out\$name.zip"
           Get-ChildItem C:\out\*.zip | ForEach-Object { "{0}  {1}" -f (Get-FileHash $_.FullName).Hash.ToLowerInvariant(), $_.Name } |
